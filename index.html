@@ -1,0 +1,3884 @@
+<!DOCTYPE html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+    <title>Dasher · Intercambio de Regalos</title>
+    <style>
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+
+      :root {
+        color-scheme: light;
+        --bg-grad-start: #24362d;
+        --bg-grad-end: #4a6653;
+        --panel-bg: rgba(252, 248, 240, 0.86);
+        --panel-border: rgba(255, 250, 240, 0.94);
+        --card-bg: rgba(244, 236, 220, 0.74);
+        --card-border: rgba(45, 28, 18, 0.18);
+        --text-main: #181412;
+        --text-muted: #524338;
+        --accent: #a61c2e;
+        --accent-hover: #851322;
+        --accent-text: #fffdf8;
+        --gold: #c99224;
+        --green: #16653e;
+        --panel-shadow: 0 22px 48px rgba(10, 16, 12, 0.32);
+        --scroll-track: rgba(24, 20, 18, 0.1);
+        --scroll-thumb: rgba(166, 28, 46, 0.55);
+        --select-bg: #fffdf8;
+        --select-text: #181412;
+      }
+
+      html[data-theme="dark"] {
+        color-scheme: dark;
+        --bg-grad-start: #0b120e;
+        --bg-grad-end: #192820;
+        --panel-bg: rgba(18, 24, 21, 0.9);
+        --panel-border: rgba(245, 224, 178, 0.18);
+        --card-bg: rgba(255, 250, 240, 0.08);
+        --card-border: rgba(245, 224, 178, 0.16);
+        --text-main: #f7f2e7;
+        --text-muted: #c2b69f;
+        --accent: #cf2a3f;
+        --accent-hover: #ad1e30;
+        --accent-text: #fffdf8;
+        --gold: #e3ad3b;
+        --green: #228b57;
+        --panel-shadow: 0 24px 54px rgba(0, 0, 0, 0.65);
+        --scroll-track: rgba(255, 250, 240, 0.1);
+        --scroll-thumb: rgba(207, 42, 63, 0.62);
+        --select-bg: #17201c;
+        --select-text: #f7f2e7;
+      }
+
+      html,
+      body {
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Inter, sans-serif;
+        font-size: 14px;
+        line-height: 1.45;
+        color: var(--text-main);
+        background: radial-gradient(circle at 50% 24%, var(--bg-grad-end) 0%, var(--bg-grad-start) 100%);
+        transition: background 0.45s ease, color 0.3s ease;
+        -webkit-font-smoothing: antialiased;
+        user-select: none;
+        -webkit-user-select: none;
+      }
+
+      .webgl-canvas {
+        position: fixed;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        display: block;
+        outline: none;
+        z-index: 1;
+        touch-action: none;
+      }
+
+      .glass-surface {
+        background: var(--panel-bg);
+        backdrop-filter: blur(22px) saturate(150%);
+        -webkit-backdrop-filter: blur(22px) saturate(150%);
+        border: 1px solid var(--panel-border);
+        box-shadow: var(--panel-shadow);
+        color: var(--text-main);
+        transition: background 0.3s ease, border-color 0.3s ease, color 0.3s ease, transform 0.25s ease, opacity 0.25s ease;
+      }
+
+      .inner-card {
+        background: var(--card-bg);
+        border: 1px solid var(--card-border);
+        border-radius: 14px;
+        padding: 12px;
+      }
+
+      .muted {
+        color: var(--text-muted);
+      }
+
+      .custom-scroll {
+        overflow-y: auto;
+        scrollbar-width: thin;
+        scrollbar-color: var(--scroll-thumb) var(--scroll-track);
+        -webkit-overflow-scrolling: touch;
+      }
+
+      .custom-scroll::-webkit-scrollbar {
+        width: 8px;
+        height: 8px;
+      }
+
+      .custom-scroll::-webkit-scrollbar-track {
+        background: var(--scroll-track);
+        border-radius: 999px;
+      }
+
+      .custom-scroll::-webkit-scrollbar-thumb {
+        background: var(--scroll-thumb);
+        border-radius: 999px;
+      }
+
+      .top-hud {
+        position: fixed;
+        top: 16px;
+        left: 16px;
+        right: 16px;
+        z-index: 22;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        pointer-events: none;
+      }
+
+      .top-hud > * {
+        pointer-events: auto;
+      }
+
+      .hud-group {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+
+      .pill-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 9px 14px;
+        border-radius: 999px;
+        font-size: 12px;
+        font-weight: 700;
+        cursor: pointer;
+        border: 1px solid var(--panel-border);
+      }
+
+      .room-switcher {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        padding: 4px;
+        border-radius: 999px;
+      }
+
+      .room-tab {
+        border: none;
+        background: transparent;
+        color: var(--text-main);
+        padding: 7px 12px;
+        border-radius: 999px;
+        font-size: 12px;
+        font-weight: 700;
+        cursor: pointer;
+        transition: background 0.2s ease, color 0.2s ease;
+        white-space: nowrap;
+      }
+
+      .room-tab.is-active {
+        background: var(--accent);
+        color: var(--accent-text);
+      }
+
+      .room-guide-banner {
+        display: none !important;
+      }
+
+      .guide-title {
+        font-size: 13px;
+        font-weight: 800;
+      }
+
+      .guide-desc {
+        font-size: 12px;
+        color: var(--text-muted);
+      }
+
+      .floating-panel {
+        position: fixed;
+        top: 66px;
+        left: 16px;
+        width: min(405px, calc(100vw - 32px));
+        max-height: calc(100dvh - 86px);
+        border-radius: 22px;
+        padding: 18px;
+        z-index: 25;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+
+      .floating-panel.is-hidden {
+        opacity: 0;
+        transform: translateY(-10px) scale(0.98);
+        pointer-events: none;
+      }
+
+      .panel-header {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 10px;
+      }
+
+      .panel-title {
+        font-size: 16px;
+        font-weight: 800;
+        letter-spacing: -0.01em;
+      }
+
+      .panel-subtitle {
+        font-size: 12px;
+        color: var(--text-muted);
+      }
+
+      .icon-btn {
+        border: 1px solid var(--card-border);
+        background: var(--card-bg);
+        color: var(--text-main);
+        border-radius: 10px;
+        padding: 6px 10px;
+        font-size: 12px;
+        font-weight: 700;
+        cursor: pointer;
+        flex-shrink: 0;
+      }
+
+      .icon-btn:hover {
+        background: rgba(166, 28, 46, 0.14);
+      }
+
+      .segmented-control {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 4px;
+        padding: 4px;
+        border-radius: 12px;
+        background: var(--card-bg);
+        border: 1px solid var(--card-border);
+      }
+
+      .segment-btn {
+        border: none;
+        background: transparent;
+        color: var(--text-main);
+        padding: 6px 8px;
+        border-radius: 9px;
+        font-size: 12px;
+        font-weight: 700;
+        cursor: pointer;
+      }
+
+      .segment-btn.is-active {
+        background: var(--accent);
+        color: var(--accent-text);
+      }
+
+      .btn-primary {
+        border: none;
+        border-radius: 12px;
+        padding: 9px 13px;
+        font-size: 12px;
+        font-weight: 700;
+        background: var(--accent);
+        color: var(--accent-text);
+        cursor: pointer;
+        transition: background 0.2s ease, transform 0.1s ease;
+      }
+
+      .btn-primary:hover {
+        background: var(--accent-hover);
+      }
+
+      .btn-primary:active {
+        transform: scale(0.98);
+      }
+
+      .btn-secondary {
+        border: 1px solid var(--card-border);
+        border-radius: 12px;
+        padding: 9px 13px;
+        font-size: 12px;
+        font-weight: 700;
+        background: var(--card-bg);
+        color: var(--text-main);
+        cursor: pointer;
+      }
+
+      .btn-secondary:hover {
+        background: rgba(120, 145, 130, 0.18);
+      }
+
+      .btn-success {
+        border: none;
+        border-radius: 12px;
+        padding: 9px 13px;
+        font-size: 12px;
+        font-weight: 700;
+        background: var(--green);
+        color: #ffffff;
+        cursor: pointer;
+      }
+
+      .btn-row {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+      }
+
+      .field-group {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+      }
+
+      .field-label {
+        font-size: 11px;
+        font-weight: 700;
+        color: var(--text-muted);
+      }
+
+      .field-input,
+      .field-select {
+        width: 100%;
+        border: 1px solid var(--card-border);
+        border-radius: 11px;
+        padding: 8px 11px;
+        font-family: inherit;
+        font-size: 13px;
+        color: var(--select-text);
+        background-color: var(--select-bg);
+        outline: none;
+        user-select: text;
+        -webkit-user-select: text;
+      }
+
+      .field-input:focus,
+      .field-select:focus {
+        border-color: var(--accent);
+      }
+
+      .control-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        font-size: 12px;
+        font-weight: 700;
+      }
+
+      .badge {
+        display: inline-flex;
+        align-items: center;
+        padding: 3px 9px;
+        border-radius: 999px;
+        font-size: 10px;
+        font-weight: 800;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+      }
+
+      .badge-yes {
+        background: rgba(22, 163, 74, 0.18);
+        color: #15803d;
+      }
+
+      html[data-theme="dark"] .badge-yes {
+        color: #4ade80;
+      }
+
+      .badge-no {
+        background: rgba(220, 38, 38, 0.18);
+        color: #dc2626;
+      }
+
+      html[data-theme="dark"] .badge-no {
+        color: #f87171;
+      }
+
+      .badge-pending {
+        background: rgba(201, 146, 36, 0.22);
+        color: #966509;
+      }
+
+      html[data-theme="dark"] .badge-pending {
+        color: #f7c948;
+      }
+
+      .item-list {
+        list-style: none;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        max-height: 165px;
+      }
+
+      .list-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        padding: 8px 10px;
+        border-radius: 11px;
+        background: var(--card-bg);
+        border: 1px solid var(--card-border);
+        font-size: 12px;
+      }
+
+      .mini-btn {
+        border: 1px solid var(--card-border);
+        background: var(--panel-bg);
+        color: var(--text-main);
+        border-radius: 8px;
+        padding: 4px 8px;
+        font-size: 11px;
+        font-weight: 700;
+        cursor: pointer;
+      }
+
+      .mini-btn.danger {
+        color: var(--accent);
+      }
+
+      .modal-backdrop {
+        position: fixed;
+        inset: 0;
+        z-index: 35;
+        background: rgba(8, 14, 11, 0.56);
+        backdrop-filter: blur(6px);
+        display: none;
+        align-items: center;
+        justify-content: center;
+        padding: 16px;
+      }
+
+      .modal-backdrop.is-open {
+        display: flex;
+      }
+
+      .modal-card {
+        width: min(440px, 100%);
+        max-height: 88dvh;
+        border-radius: 24px;
+        padding: 20px;
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+      }
+
+      .claw-hud {
+        position: fixed;
+        right: 16px;
+        bottom: 92px;
+        z-index: 21;
+        width: min(326px, calc(100vw - 32px));
+        border-radius: 22px;
+        padding: 14px;
+        display: none;
+        flex-direction: column;
+        gap: 10px;
+      }
+
+      .claw-hud.is-visible {
+        display: flex;
+      }
+
+      .timer-box {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 8px 12px;
+        border-radius: 12px;
+        background: var(--card-bg);
+        border: 1px solid var(--card-border);
+      }
+
+      .timer-digits {
+        font-variant-numeric: tabular-nums;
+        font-size: 20px;
+        font-weight: 900;
+        color: var(--accent);
+      }
+
+      .claw-controls-row {
+        display: grid;
+        grid-template-columns: 1.15fr 0.85fr;
+        gap: 10px;
+        align-items: end;
+      }
+
+      .lever-panel {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 6px;
+        padding: 8px 8px 10px;
+        border-radius: 16px;
+        background: rgba(34, 30, 26, 0.72);
+        border: 1px solid rgba(255, 240, 205, 0.14);
+        user-select: none;
+      }
+
+      .lever-label {
+        font-size: 11px;
+        font-weight: 800;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        color: #d8ccb4;
+      }
+
+      .lever-track {
+        position: relative;
+        width: 122px;
+        height: 122px;
+        border-radius: 14px;
+        background: linear-gradient(180deg, #1b1713 0%, #120f0c 100%);
+        border: 2px solid #c99224;
+        box-shadow:
+          inset 0 6px 14px rgba(0, 0, 0, 0.75),
+          0 4px 10px rgba(0, 0, 0, 0.35);
+        touch-action: none;
+        cursor: grab;
+        overflow: hidden;
+      }
+
+      .lever-track:active {
+        cursor: grabbing;
+      }
+
+      .lever-track::before {
+        content: "";
+        position: absolute;
+        left: 50%;
+        top: 10px;
+        bottom: 10px;
+        width: 2px;
+        margin-left: -1px;
+        background: rgba(154, 114, 38, 0.45);
+        pointer-events: none;
+      }
+
+      .lever-track::after {
+        content: "";
+        position: absolute;
+        top: 50%;
+        left: 10px;
+        right: 10px;
+        height: 2px;
+        margin-top: -1px;
+        background: rgba(154, 114, 38, 0.45);
+        pointer-events: none;
+      }
+
+      .lever-puck {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 38px;
+        height: 38px;
+        margin-left: -19px;
+        margin-top: -19px;
+        border-radius: 50%;
+        background:
+          radial-gradient(
+            circle at 38% 34%,
+            #fff7cf 0%,
+            #f3cf6b 24%,
+            #c99326 62%,
+            #8d6312 100%
+          );
+        border: 2px solid #f7dc88;
+        box-shadow:
+          0 5px 12px rgba(0, 0, 0, 0.65),
+          inset 0 2px 4px rgba(255, 255, 255, 0.55),
+          inset 0 -3px 6px rgba(60, 38, 4, 0.55);
+        z-index: 2;
+        pointer-events: none;
+        will-change: transform;
+      }
+
+      .lever-puck::before {
+        content: "";
+        position: absolute;
+        left: 50%;
+        top: 48%;
+        width: 14px;
+        height: 14px;
+        margin-left: -7px;
+        margin-top: -7px;
+        border-radius: 50%;
+        background: radial-gradient(circle, rgba(255, 252, 224, 0.92) 0%, rgba(255, 232, 145, 0.25) 65%, transparent 100%);
+        pointer-events: none;
+      }
+
+      .claw-drop-btn {
+        border: none;
+        border-radius: 16px;
+        padding: 18px 10px;
+        font-size: 13px;
+        font-weight: 900;
+        letter-spacing: 0.06em;
+        background: linear-gradient(180deg, #e04555 0%, #a61c2e 55%, #7a1220 100%);
+        color: #fffdf8;
+        cursor: pointer;
+        box-shadow:
+          0 6px 0 #5c0e18,
+          0 10px 18px rgba(0, 0, 0, 0.35),
+          inset 0 2px 0 rgba(255, 255, 255, 0.28);
+        text-transform: uppercase;
+        touch-action: manipulation;
+        transition: transform 0.08s ease, box-shadow 0.08s ease;
+      }
+
+      .claw-drop-btn:active {
+        transform: translateY(4px);
+        box-shadow:
+          0 2px 0 #5c0e18,
+          0 4px 10px rgba(0, 0, 0, 0.3),
+          inset 0 2px 0 rgba(255, 255, 255, 0.18);
+      }
+
+      .claw-drop-btn:disabled {
+        opacity: 0.45;
+        cursor: not-allowed;
+        transform: none;
+      }
+
+      .attempts-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        font-size: 11px;
+        font-weight: 700;
+      }
+
+      .attempt-dots {
+        display: flex;
+        gap: 5px;
+      }
+
+      .attempt-dot {
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        background: rgba(166, 28, 46, 0.25);
+        border: 1px solid var(--card-border);
+      }
+
+      .attempt-dot.is-used {
+        background: var(--accent);
+        border-color: var(--accent);
+      }
+
+      .machine-lights {
+        display: flex;
+        gap: 6px;
+        justify-content: center;
+        margin-top: 2px;
+      }
+
+      .machine-light {
+        width: 12px;
+        height: 12px;
+        border-radius: 50%;
+        background: #3a3028;
+        box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.5);
+        transition: background 0.15s ease, box-shadow 0.15s ease;
+      }
+
+      .machine-light.is-on {
+        background: radial-gradient(circle at 40% 35%, #ffe08a, #e3ad3b);
+        box-shadow: 0 0 10px rgba(227, 173, 59, 0.85);
+      }
+
+      .machine-light.is-red {
+        background: radial-gradient(circle at 40% 35%, #ff6b7a, #cf2a3f);
+        box-shadow: 0 0 10px rgba(207, 42, 63, 0.8);
+      }
+
+      .toast-banner {
+        position: fixed;
+        top: 66px;
+        right: 16px;
+        z-index: 45;
+        border-radius: 999px;
+        padding: 9px 15px;
+        font-size: 12px;
+        font-weight: 700;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        opacity: 0;
+        transform: translateY(-8px);
+        pointer-events: none;
+        transition: opacity 0.25s ease, transform 0.25s ease;
+        max-width: min(440px, calc(100vw - 32px));
+      }
+
+      .toast-banner.is-visible {
+        opacity: 1;
+        transform: translateY(0);
+      }
+
+      .toast-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: #16a34a;
+        flex-shrink: 0;
+      }
+
+      .range-slider {
+        width: 100%;
+        accent-color: var(--accent);
+        cursor: pointer;
+      }
+
+      @media (max-width: 720px) {
+        .top-hud {
+          top: 10px;
+          left: 10px;
+          right: 10px;
+        }
+        .room-tab {
+          padding: 6px 9px;
+          font-size: 11px;
+        }
+        .room-guide-banner {
+          bottom: 10px;
+          padding: 10px 12px;
+          flex-direction: column;
+          align-items: stretch;
+        }
+        .claw-hud {
+          right: 10px;
+          bottom: 126px;
+          width: calc(100vw - 20px);
+        }
+      }
+    </style>
+
+    <script type="x-shader/x-vertex" id="sparkleVertexShader">
+      uniform float uPointMultiplier;
+      attribute float aSize;
+      attribute float aPhase;
+      attribute vec4 aColor;
+      varying vec4 vColor;
+      varying float vPhase;
+      void main() {
+        vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
+        gl_Position = projectionMatrix * mvPosition;
+        float dist = max(-mvPosition.z, 0.5);
+        gl_PointSize = clamp(aSize * uPointMultiplier / dist, 2.0, 32.0);
+        vColor = aColor;
+        vPhase = aPhase;
+      }
+    </script>
+
+    <script type="x-shader/x-fragment" id="sparkleFragmentShader">
+      uniform float uTime;
+      varying vec4 vColor;
+      varying float vPhase;
+      void main() {
+        vec2 centered = gl_PointCoord * 2.0 - 1.0;
+        float r2 = dot(centered, centered);
+        if (r2 > 1.0) discard;
+        float softRadial = pow(1.0 - r2, 2.4);
+        float twinkle = 0.65 + 0.35 * sin(uTime * 3.2 + vPhase * 6.2831853);
+        gl_FragColor = vec4(vColor.rgb, vColor.a * softRadial * twinkle);
+      }
+    </script>
+  </head>
+  <body>
+    <canvas class="webgl-canvas" id="sceneCanvas"></canvas>
+
+    <!-- HUD Superior -->
+    <header class="top-hud">
+      <div class="hud-group">
+        <button type="button" id="togglePanelBtn" class="glass-surface pill-btn" aria-label="Abrir panel">
+          <span>☰</span>
+          <span>Panel & Admin</span>
+        </button>
+
+        <nav class="glass-surface room-switcher" aria-label="Cuartos">
+          <button type="button" class="room-tab is-active" data-room="1">Fabrica de Amigo Secreto</button>
+          <button type="button" class="room-tab" data-room="2">Maquinita Selectora de Santa</button>
+          <button type="button" class="room-tab" data-room="3">Arbolito Navideño</button>
+        </nav>
+      </div>
+
+      <div class="hud-group">
+        <button type="button" id="resetCamBtn" class="glass-surface pill-btn" title="Centrar cámara">
+          <span>🎥</span>
+          <span>Vista</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Banner Guía Inferior -->
+    <div id="roomGuideBanner" class="glass-surface room-guide-banner">
+      <div style="min-width: 0;">
+        <div id="guideTitle" class="guide-title">Fabrica de Amigo Secreto</div>
+        <div id="guideDesc" class="guide-desc"></div>
+      </div>
+      <button type="button" id="guidePrimaryActionBtn" class="btn-primary" style="white-space: nowrap;">
+        Enviar a Cinta → Maquinita Selectora de Santa
+      </button>
+    </div>
+
+    <!-- HUD Maquinita Selectora de Santa -->
+    <aside id="clawHud" class="glass-surface claw-hud" aria-label="Controles de la Maquinita Selectora">
+      <div class="timer-box">
+        <div>
+          <div style="font-size: 11px; font-weight: 700;" class="muted">Turno activo</div>
+          <div id="clawPlayerName" style="font-size: 14px; font-weight: 800;"></div>
+        </div>
+        <div id="clawTimerDigits" class="timer-digits">10.0s</div>
+      </div>
+
+      <div class="machine-lights" id="machineLights">
+        <span class="machine-light" data-light="0"></span>
+        <span class="machine-light" data-light="1"></span>
+        <span class="machine-light" data-light="2"></span>
+        <span class="machine-light" data-light="3"></span>
+        <span class="machine-light" data-light="4"></span>
+      </div>
+
+      <div class="attempts-row">
+        <span class="muted">Intentos con moneda</span>
+        <div class="attempt-dots" id="attemptDots">
+          <span class="attempt-dot" data-attempt="0"></span>
+          <span class="attempt-dot" data-attempt="1"></span>
+        </div>
+      </div>
+
+      <div class="claw-controls-row">
+        <div class="lever-panel">
+          <span class="lever-label">PALANCA</span>
+          <div id="leverTrack" class="lever-track" title="Arrastra la perilla en cualquier dirección">
+            <div id="leverKnob" class="lever-puck"></div>
+          </div>
+          <span class="muted" style="font-size: 11px;">↑↓ ←→ dirección</span>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 8px;">
+          <button type="button" id="dropClawBtn" class="claw-drop-btn">
+            BAJAR<br />GARRA
+          </button>
+          <div class="muted" style="font-size: 11px; text-align: center; line-height: 1.35;">
+            Inserta una moneda dorada.<br />2 intentos · 10 s
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Toast -->
+    <div id="toastBanner" class="glass-surface toast-banner" role="status" aria-live="polite">
+      <span id="toastDot" class="toast-dot"></span>
+      <span id="toastMessage"></span>
+    </div>
+
+    <!-- Modal 1: Confirmación de Participación en Cuarto 1 -->
+    <div id="confirmParticipationModal" class="modal-backdrop" role="dialog" aria-modal="true">
+      <div class="glass-surface modal-card">
+        <div class="control-row">
+          <span class="badge badge-pending">Fabrica de Amigo Secreto</span>
+          <button type="button" id="closeConfirmModalBtn" class="icon-btn">✕</button>
+        </div>
+        <h2 id="confirmModalTitle" class="panel-title"></h2>
+        <p class="muted" style="font-size: 13px;">
+          Confirma si participas en el intercambio. Al aceptar, la caja se cierra y permanece en la cinta.
+        </p>
+        <div class="btn-row">
+          <button type="button" id="acceptParticipationBtn" class="btn-success">✓ Participar</button>
+          <button type="button" id="declineParticipationBtn" class="btn-secondary">✕ No participar</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal 2: Revelación de Amigo Secreto (Cuarto 2) -->
+    <div id="revealSecretModal" class="modal-backdrop" role="dialog" aria-modal="true">
+      <div class="glass-surface modal-card">
+        <div class="control-row">
+          <span class="badge badge-yes">Maquinita Selectora de Santa</span>
+          <button type="button" id="closeRevealModalBtn" class="icon-btn">✕</button>
+        </div>
+        <h2 id="revealGiverTitle" class="panel-title"></h2>
+        <div class="inner-card" style="text-align: center; padding: 18px;">
+          <div class="muted" style="font-size: 12px; margin-bottom: 6px;">Amigo Secreto asignado:</div>
+          <div id="revealReceiverName" style="font-size: 24px; font-weight: 900; color: var(--accent);"></div>
+          <div class="muted" style="font-size: 11px; margin-top: 8px;">
+            Oculta la tarjeta antes de que continúe el siguiente participante.
+          </div>
+        </div>
+        <button type="button" id="confirmHideSecretBtn" class="btn-primary">
+          Ocultar y continuar
+        </button>
+      </div>
+    </div>
+
+    <!-- Modal 3: Propuestas de Regalo en el Arbolito Navideño (Cuarto 3) -->
+    <div id="wishlistModal" class="modal-backdrop" role="dialog" aria-modal="true">
+      <div class="glass-surface modal-card custom-scroll">
+        <div class="control-row">
+          <span class="badge badge-yes">Arbolito Navideño</span>
+          <button type="button" id="closeWishlistModalBtn" class="icon-btn">✕</button>
+        </div>
+        <h2 id="wishlistOwnerTitle" class="panel-title"></h2>
+        <p class="muted" style="font-size: 12px;">
+          Propuestas mostradas en la hoja con resorte de esta caja para consulta del grupo.
+        </p>
+
+        <ul id="wishlistItemsList" class="item-list custom-scroll" style="max-height: 200px;"></ul>
+
+        <form id="addWishForm" class="inner-card" style="display: flex; flex-direction: column; gap: 8px;">
+          <div style="font-size: 12px; font-weight: 800;">Registrar propuesta (máx. 5)</div>
+          <div class="field-group">
+            <label for="wishTextInput" class="field-label">Propuesta de regalo</label>
+            <input
+              id="wishTextInput"
+              type="text"
+              maxlength="50"
+              class="field-input"
+              required
+            />
+          </div>
+          <button type="submit" class="btn-primary">+ Agregar propuesta</button>
+        </form>
+      </div>
+    </div>
+
+    <!-- Panel Flotante Lateral (Siempre contraído al ingresar) -->
+    <aside id="mainPanel" class="glass-surface floating-panel custom-scroll is-hidden" aria-label="Panel de Control">
+      <div class="panel-header">
+        <div>
+          <h1 class="panel-title">Fábrica de Amigo Secreto</h1>
+          <p class="panel-subtitle">Administración, exclusiones y decoración</p>
+        </div>
+        <button type="button" id="hidePanelBtn" class="icon-btn">Ocultar</button>
+      </div>
+
+      <!-- Tema Claro / Auto / Oscuro -->
+      <div class="segmented-control" role="group" aria-label="Tema visual">
+        <button type="button" class="segment-btn" data-theme-choice="light">Claro</button>
+        <button type="button" class="segment-btn is-active" data-theme-choice="auto">Auto</button>
+        <button type="button" class="segment-btn" data-theme-choice="dark">Oscuro</button>
+      </div>
+
+      <!-- Estado del Grafo Matemático -->
+      <div class="inner-card" style="display: flex; flex-direction: column; gap: 6px;">
+        <div class="control-row">
+          <span>Grafo del Intercambio</span>
+          <span id="graphStatusBadge" class="badge badge-pending"></span>
+        </div>
+        <div id="graphStatsText" class="muted" style="font-size: 11px;"></div>
+      </div>
+
+      <!-- Sección Administrador -->
+      <div class="inner-card" style="display: flex; flex-direction: column; gap: 10px;">
+        <div class="control-row">
+          <span>🔐 Administrador</span>
+          <span id="adminBadge" class="badge badge-pending"></span>
+        </div>
+
+        <!-- Configuración inicial obligatoria en primer uso (PBKDF2-SHA256) -->
+        <form id="adminSetupForm" style="display: flex; flex-direction: column; gap: 8px;">
+          <p class="muted" style="font-size: 11px;">
+            Primer uso: configura usuario y contraseña del administrador (PBKDF2-SHA256).
+          </p>
+          <input id="adminSetupUser" type="text" autocomplete="username" placeholder="Usuario admin" class="field-input" required />
+          <input id="adminSetupPass" type="password" autocomplete="new-password" placeholder="Contraseña (mín. 4 caracteres)" class="field-input" required />
+          <button type="submit" class="btn-primary">Guardar credenciales</button>
+        </form>
+
+        <!-- Login Admin -->
+        <form id="adminLoginForm" style="display: none; flex-direction: column; gap: 8px;">
+          <input id="adminLoginUser" type="text" autocomplete="username" placeholder="Usuario admin" class="field-input" required />
+          <input id="adminLoginPass" type="password" autocomplete="current-password" placeholder="Contraseña" class="field-input" required />
+          <button type="submit" class="btn-primary">Desbloquear</button>
+        </form>
+
+        <!-- Controles Admin Desbloqueados -->
+        <div id="adminBody" style="display: none; flex-direction: column; gap: 12px;">
+          <div class="control-row">
+            <span id="adminUserLabel" class="muted" style="font-size: 11px;"></span>
+            <button type="button" id="lockAdminBtn" class="mini-btn">Bloquear</button>
+          </div>
+
+          <!-- Cambiar contraseña del administrador -->
+          <form id="changeAdminPassForm" class="inner-card" style="display: flex; flex-direction: column; gap: 6px; padding: 10px;">
+            <div style="font-size: 12px; font-weight: 800;">Cambiar contraseña</div>
+            <input
+              id="currentAdminPassInput"
+              type="password"
+              autocomplete="current-password"
+              placeholder="Contraseña actual"
+              class="field-input"
+              required
+            />
+            <input
+              id="newAdminPassInput"
+              type="password"
+              autocomplete="new-password"
+              placeholder="Nueva contraseña (mín. 4 caracteres)"
+              class="field-input"
+              required
+            />
+            <input
+              id="confirmAdminPassInput"
+              type="password"
+              autocomplete="new-password"
+              placeholder="Confirmar nueva contraseña"
+              class="field-input"
+              required
+            />
+            <button type="submit" class="btn-secondary">Actualizar contraseña</button>
+          </form>
+
+          <!-- Gestión de Participantes -->
+          <div style="display: flex; flex-direction: column; gap: 6px;">
+            <div style="font-size: 12px; font-weight: 800;">Participantes</div>
+            <form id="addParticipantForm" style="display: flex; gap: 6px;">
+              <input
+                id="newParticipantInput"
+                type="text"
+                maxlength="22"
+                placeholder="Nombre del participante"
+                class="field-input"
+                required
+              />
+              <button type="submit" class="btn-primary" style="white-space: nowrap;">+ Agregar</button>
+            </form>
+            <ul id="participantsAdminList" class="item-list custom-scroll"></ul>
+          </div>
+
+          <!-- Motor de Exclusiones -->
+          <div style="display: flex; flex-direction: column; gap: 6px;">
+            <div style="font-size: 12px; font-weight: 800;">Exclusiones</div>
+            <form id="addExclusionForm" style="display: flex; flex-direction: column; gap: 6px;">
+              <div class="btn-row">
+                <select id="exclFromSelect" class="field-select" aria-label="Origen"></select>
+                <select id="exclToSelect" class="field-select" aria-label="Destino excluido"></select>
+              </div>
+              <label class="control-row" style="font-size: 11px; cursor: pointer;">
+                <span>Exclusión mutua</span>
+                <input id="exclMutualCheck" type="checkbox" checked style="accent-color: var(--accent);" />
+              </label>
+              <button type="submit" class="btn-secondary">+ Agregar exclusión</button>
+            </form>
+            <ul id="exclusionsAdminList" class="item-list custom-scroll" style="max-height: 115px;"></ul>
+          </div>
+
+          <!-- Acciones de flujo -->
+          <div style="display: flex; flex-direction: column; gap: 6px;">
+            <div style="font-size: 12px; font-weight: 800;">Flujo</div>
+            <div class="btn-row">
+              <button type="button" id="confirmAllAdminBtn" class="btn-secondary">Confirmar todos</button>
+              <button type="button" id="runConveyorAdminBtn" class="btn-primary">Enviar a cinta</button>
+            </div>
+            <button type="button" id="resetFactoryAdminBtn" class="btn-secondary">Reiniciar flujo</button>
+            <button type="button" id="wipeAllDataBtn" class="btn-secondary" style="color: var(--accent); border-color: var(--accent);">
+              Borrar TODO
+            </button>
+          </div>
+
+          <!-- Arbolito Navideño -->
+          <div style="display: flex; flex-direction: column; gap: 6px;">
+            <div style="font-size: 12px; font-weight: 800;">Arbolito Navideño</div>
+            <div class="field-group">
+              <label for="ribbonInput" class="field-label">Texto de cinta envolvente</label>
+              <input id="ribbonInput" type="text" maxlength="100" placeholder="Mensaje" class="field-input" />
+            </div>
+            <div class="control-row">
+              <span>Velocidad de luces</span>
+              <span id="bulbSpeedLabel" class="muted">1.4x</span>
+            </div>
+            <input id="bulbSpeedRange" type="range" min="0.2" max="3.5" step="0.1" value="1.4" class="range-slider" />
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <script type="module">
+      import * as THREE from "https://esm.sh/three@0.151.3";
+      import { OrbitControls } from "https://esm.sh/three@0.151.3/addons/controls/OrbitControls.js";
+      import { OutlineEffect } from "https://esm.sh/three@0.151.3/addons/effects/OutlineEffect.js";
+
+      // =========================================================================
+      // 1. ESTADO SIN INFORMACIÓN POR DEFECTO
+      // =========================================================================
+      const BOX_PALETTES = [
+        { box: 0x9e192b, ribbon: 0xd9a12b },
+        { box: 0x155e3b, ribbon: 0xe6b83e },
+        { box: 0x7a1624, ribbon: 0xf0c854 },
+        { box: 0x1d4d36, ribbon: 0xd9a12b },
+        { box: 0x8f241c, ribbon: 0xe5be52 },
+        { box: 0x225c3e, ribbon: 0xf2cb5e }
+      ];
+
+      let participants = [];
+      let exclusions = [];
+
+      let currentRoom = 1;
+      let conveyorTransferring = false;
+      let conveyorProgress = 0;
+
+      const clawState = {
+        activePlayerId: null,
+        phase: "idle",
+        x: 0,
+        z: 0,
+        y: 2.35,
+        clawOpen: 0.55,
+        timer: 10.0,
+        targetBoxId: null,
+        dispensedBoxId: null,
+        attemptsUsed: 0,
+        maxAttempts: 2,
+        leverZ: 0,
+        moveKeys: { xMinus: false, xPlus: false, zMinus: false, zPlus: false },
+        lightsOn: false,
+        insertingCoin: false
+      };
+
+      let conveyorLoadingPhase = false;
+      let conveyorLoadProgress = 0;
+      const conveyorLoadQueue = [];
+
+      let selectedModalParticipantId = null;
+      let selectedWishlistOwnerId = null;
+
+      // =========================================================================
+      // PERSISTENCIA (localStorage)
+      // =========================================================================
+      const STORAGE_KEY = "amigoSecretoFactory_v1";
+
+      function normalizeParticipant(raw) {
+        if (!raw || typeof raw !== "object") return null;
+        return {
+          id: String(raw.id || `p-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`),
+          name: String(raw.name || "").trim(),
+          status: raw.status === "yes" || raw.status === "declined" ? raw.status : "pending",
+          assignedToId: raw.assignedToId ? String(raw.assignedToId) : null,
+          caught: Boolean(raw.caught),
+          wishes: Array.isArray(raw.wishes) ? raw.wishes.map((w) => String(w)) : []
+        };
+      }
+
+      function persistState() {
+        try {
+          const cleanParticipants = participants.map((p) => ({
+            id: p.id,
+            name: p.name,
+            status: p.status,
+            assignedToId: p.assignedToId || null,
+            caught: Boolean(p.caught),
+            wishes: Array.isArray(p.wishes) ? p.wishes.slice(0, 5) : []
+          }));
+          const payload = {
+            participants: cleanParticipants,
+            exclusions,
+            adminCred,
+            ribbonText: typeof ribbonText !== "undefined" ? ribbonText : "",
+            bulbSpeed: typeof bulbSpeed !== "undefined" ? bulbSpeed : 1.4,
+            themeMode: typeof themeMode !== "undefined" ? themeMode : "auto"
+          };
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+        } catch (_) {}
+      }
+
+      function loadPersistedState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return;
+          const data = JSON.parse(raw);
+          if (Array.isArray(data.participants)) {
+            participants = data.participants.map(normalizeParticipant).filter((p) => p && p.name);
+          }
+          if (Array.isArray(data.exclusions)) exclusions = data.exclusions;
+          if (data.adminCred && data.adminCred.user && data.adminCred.salt && data.adminCred.hash) {
+            adminCred = data.adminCred;
+          }
+          if (typeof data.ribbonText === "string") ribbonText = data.ribbonText;
+          if (typeof data.bulbSpeed === "number") bulbSpeed = data.bulbSpeed;
+          if (typeof data.themeMode === "string") themeMode = data.themeMode;
+        } catch (_) {}
+      }
+
+      // =========================================================================
+      // 2. MOTOR MATEMÁTICO DE TEORÍA DE GRAFOS (BACKTRACKING EXACTO)
+      // =========================================================================
+      function solveSecretSantaGraph(confirmedList, exclusionRules) {
+        const n = confirmedList.length;
+        if (n < 3) {
+          return {
+            ok: false,
+            error: `Mínimo 3 participantes confirmados para evitar ciclos de 2 personas (${n}/3).`
+          };
+        }
+
+        const idToIndex = new Map();
+        confirmedList.forEach((p, idx) => idToIndex.set(p.id, idx));
+
+        const allowed = Array.from({ length: n }, () => Array(n).fill(true));
+        for (let i = 0; i < n; i++) {
+          allowed[i][i] = false;
+        }
+
+        for (const rule of exclusionRules) {
+          const u = idToIndex.get(rule.fromId);
+          const v = idToIndex.get(rule.toId);
+          if (u !== undefined && v !== undefined) {
+            allowed[u][v] = false;
+          }
+        }
+
+        for (let i = 0; i < n; i++) {
+          let outDeg = 0;
+          let inDeg = 0;
+          for (let j = 0; j < n; j++) {
+            if (allowed[i][j]) outDeg++;
+            if (allowed[j][i]) inDeg++;
+          }
+          if (outDeg === 0 || inDeg === 0) {
+            return {
+              ok: false,
+              error: `Exclusiones incompatibles para "${confirmedList[i].name}".`
+            };
+          }
+        }
+
+        const order = Array.from({ length: n }, (_, i) => i).sort((a, b) => {
+          const degA = allowed[a].filter(Boolean).length;
+          const degB = allowed[b].filter(Boolean).length;
+          return degA - degB;
+        });
+
+        const assignment = Array(n).fill(-1);
+        const usedReceiver = Array(n).fill(false);
+
+        function shuffleArray(arr) {
+          const copy = arr.slice();
+          for (let i = copy.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [copy[i], copy[j]] = [copy[j], copy[i]];
+          }
+          return copy;
+        }
+
+        function backtrack(step) {
+          if (step === n) return true;
+
+          const u = order[step];
+          const candidates = [];
+          for (let v = 0; v < n; v++) {
+            if (!usedReceiver[v] && allowed[u][v]) {
+              if (assignment[v] === u) continue;
+              candidates.push(v);
+            }
+          }
+
+          for (const v of shuffleArray(candidates)) {
+            assignment[u] = v;
+            usedReceiver[v] = true;
+            if (backtrack(step + 1)) return true;
+            assignment[u] = -1;
+            usedReceiver[v] = false;
+          }
+          return false;
+        }
+
+        if (!backtrack(0)) {
+          return {
+            ok: false,
+            error: "No existe solución válida con ciclos >= 3 bajo las exclusiones actuales."
+          };
+        }
+
+        const mapping = new Map();
+        const seen = new Set();
+        for (let u = 0; u < n; u++) {
+          const v = assignment[u];
+          if (v < 0 || v >= n || v === u || seen.has(v) || assignment[v] === u || !allowed[u][v]) {
+            return { ok: false, error: "Validación de grafo rechazada." };
+          }
+          seen.add(v);
+          mapping.set(confirmedList[u].id, confirmedList[v].id);
+        }
+
+        return { ok: true, mapping };
+      }
+
+      // =========================================================================
+      // 3. TOAST Y CREDENCIALES ADMIN (PBKDF2-SHA256)
+      // =========================================================================
+      const toastBanner = document.getElementById("toastBanner");
+      const toastMessage = document.getElementById("toastMessage");
+      const toastDot = document.getElementById("toastDot");
+      let toastTimer = null;
+
+      function notifyToast(text, tone = "ok") {
+        toastMessage.textContent = text;
+        toastDot.style.background = tone === "warn" ? "#eab308" : tone === "err" ? "#dc2626" : "#16a34a";
+        toastBanner.classList.add("is-visible");
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toastBanner.classList.remove("is-visible"), 3200);
+      }
+
+      let adminCred = null;
+      let adminUnlocked = false;
+
+      async function hashPasswordPBKDF2(password, saltHex) {
+        const enc = new TextEncoder();
+        const saltBytes = new Uint8Array(saltHex.match(/.{1,2}/g).map((b) => parseInt(b, 16)));
+        const keyMat = await crypto.subtle.importKey("raw", enc.encode(password), { name: "PBKDF2" }, false, ["deriveBits"]);
+        const bits = await crypto.subtle.deriveBits(
+          { name: "PBKDF2", salt: saltBytes, iterations: 120000, hash: "SHA-256" },
+          keyMat,
+          256
+        );
+        return Array.from(new Uint8Array(bits))
+          .map((b) => b.toString(16).padStart(2, "0"))
+          .join("");
+      }
+
+      function randomSaltHex() {
+        const arr = new Uint8Array(16);
+        crypto.getRandomValues(arr);
+        return Array.from(arr)
+          .map((b) => b.toString(16).padStart(2, "0"))
+          .join("");
+      }
+
+      // =========================================================================
+      // 4. ESCENA THREE.JS HIPERREALISTA (PBR, MADERA, LATÓN, SIN NIEVE)
+      // =========================================================================
+      const canvasEl = document.getElementById("sceneCanvas");
+      const scene = new THREE.Scene();
+      scene.fog = new THREE.FogExp2(0x1f2e25, 0.0085);
+
+      const camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.1, 220);
+
+      const ROOM_X = { 1: -18, 2: 0, 3: 18 };
+      const CAMERA_PRESETS = {
+        1: { pos: new THREE.Vector3(-18, 5.4, 12.2), target: new THREE.Vector3(-18, 1.2, -0.4) },
+        2: { pos: new THREE.Vector3(0, 6.4, 13.8), target: new THREE.Vector3(0, 2.5, 0.5) },
+        3: { pos: new THREE.Vector3(18, 6.3, 15.8), target: new THREE.Vector3(18, 3.0, 0.6) }
+      };
+
+      const desiredCamPos = CAMERA_PRESETS[1].pos.clone();
+      const desiredCamTarget = CAMERA_PRESETS[1].target.clone();
+      let cameraTransitioning = false;
+      camera.position.copy(CAMERA_PRESETS[1].pos);
+
+      const renderer = new THREE.WebGLRenderer({
+        canvas: canvasEl,
+        alpha: true,
+        antialias: true
+      });
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      renderer.outputColorSpace = THREE.SRGBColorSpace;
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.08;
+
+      const outlineEffect = new OutlineEffect(renderer, {
+        defaultThickness: 0.0011,
+        defaultColor: new THREE.Color(0x17120e).toArray(),
+        defaultAlpha: 0.68,
+        defaultVisible: true
+      });
+
+      const controls = new OrbitControls(camera, canvasEl);
+      controls.target.copy(CAMERA_PRESETS[1].target);
+      controls.enableDamping = true;
+      controls.dampingFactor = 0.06;
+      controls.minDistance = 5.5;
+      controls.maxDistance = 26;
+      controls.maxPolarAngle = Math.PI * 0.49;
+      controls.addEventListener("start", () => {
+        cameraTransitioning = false;
+      });
+
+      const ambientLight = new THREE.AmbientLight(0xfff4df, 0.92);
+      scene.add(ambientLight);
+
+      const dirLight = new THREE.DirectionalLight(0xffe8c2, 1.55);
+      dirLight.position.set(14, 24, 16);
+      dirLight.castShadow = true;
+      dirLight.shadow.mapSize.set(1024, 1024);
+      dirLight.shadow.camera.near = 2;
+      dirLight.shadow.camera.far = 75;
+      const shadowBound = 28;
+      dirLight.shadow.camera.left = -shadowBound;
+      dirLight.shadow.camera.right = shadowBound;
+      dirLight.shadow.camera.top = shadowBound;
+      dirLight.shadow.camera.bottom = -shadowBound;
+      scene.add(dirLight);
+
+      const warmLight1 = new THREE.PointLight(0xffb732, 1.75, 20);
+      warmLight1.position.set(ROOM_X[1], 5.6, 2.5);
+      scene.add(warmLight1);
+
+      const warmLight2 = new THREE.PointLight(0xffc847, 1.85, 20);
+      warmLight2.position.set(ROOM_X[2], 6.2, 2.5);
+      scene.add(warmLight2);
+
+      const warmLight3 = new THREE.PointLight(0xffbe55, 1.95, 22);
+      warmLight3.position.set(ROOM_X[3], 5.8, 3.8);
+      scene.add(warmLight3);
+
+      // =========================================================================
+      // 5. TEXTURAS PROCEDURALES HIPERREALISTAS Y MATERIALES PBR
+      // =========================================================================
+      function createWoodFloorTexture(baseHex = "#5c3419", grainHex = "#3d210e") {
+        const c = document.createElement("canvas");
+        c.width = 512;
+        c.height = 512;
+        const ctx = c.getContext("2d");
+        ctx.fillStyle = baseHex;
+        ctx.fillRect(0, 0, 512, 512);
+
+        const planks = 8;
+        const plankH = 512 / planks;
+        for (let r = 0; r < planks; r++) {
+          const y0 = r * plankH;
+          ctx.fillStyle = grainHex;
+          ctx.fillRect(0, y0, 512, 3);
+          for (let g = 0; g < 18; g++) {
+            ctx.strokeStyle = grainHex;
+            ctx.globalAlpha = 0.22;
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            const gy = y0 + 6 + g * 2.8;
+            ctx.moveTo(0, gy);
+            ctx.bezierCurveTo(170, gy - 3, 340, gy + 3, 512, gy);
+            ctx.stroke();
+          }
+          ctx.globalAlpha = 1;
+        }
+        const tex = new THREE.CanvasTexture(c);
+        tex.wrapS = THREE.RepeatWrapping;
+        tex.wrapT = THREE.RepeatWrapping;
+        tex.repeat.set(3, 3);
+        tex.colorSpace = THREE.SRGBColorSpace;
+        return tex;
+      }
+
+      const woodTex = createWoodFloorTexture("#5a3218", "#381d0c");
+
+      const mats = {
+        floorWood: new THREE.MeshStandardMaterial({
+          map: woodTex,
+          roughness: 0.42,
+          metalness: 0.08
+        }),
+        wallCrimsonVelvet: new THREE.MeshStandardMaterial({
+          color: 0x5c111d,
+          roughness: 0.78,
+          metalness: 0.06
+        }),
+        wallForestPanel: new THREE.MeshStandardMaterial({
+          color: 0x103623,
+          roughness: 0.68,
+          metalness: 0.08
+        }),
+        mahoganyTrim: new THREE.MeshStandardMaterial({
+          color: 0x45220f,
+          roughness: 0.36,
+          metalness: 0.14
+        }),
+        brushedGold: new THREE.MeshStandardMaterial({
+          color: 0xd49b27,
+          roughness: 0.24,
+          metalness: 0.84
+        }),
+        brassDark: new THREE.MeshStandardMaterial({
+          color: 0x241c15,
+          roughness: 0.34,
+          metalness: 0.78
+        }),
+        beltMat: new THREE.MeshStandardMaterial({
+          color: 0x1f2522,
+          roughness: 0.62,
+          metalness: 0.12
+        }),
+        pineGarland: new THREE.MeshStandardMaterial({
+          color: 0x124a2d,
+          roughness: 0.74,
+          metalness: 0.04
+        }),
+        pineConeMat: new THREE.MeshStandardMaterial({
+          color: 0x523119,
+          roughness: 0.82,
+          metalness: 0.05
+        }),
+        glassArcade: new THREE.MeshPhysicalMaterial({
+          color: 0xf4ecd8,
+          transparent: true,
+          opacity: 0.16,
+          roughness: 0.08,
+          metalness: 0.04
+        })
+      };
+
+      function createNameTagTexture(titleTop, mainName, accentColor = "#7a1423") {
+        const c = document.createElement("canvas");
+        c.width = 768;
+        c.height = 256;
+        const ctx = c.getContext("2d");
+
+        ctx.fillStyle = "#fffdf6";
+        ctx.fillRect(0, 0, 768, 256);
+
+        ctx.strokeStyle = "#c99224";
+        ctx.lineWidth = 14;
+        ctx.strokeRect(12, 12, 744, 232);
+
+        ctx.fillStyle = accentColor;
+        ctx.font = "800 28px -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(String(titleTop || "").slice(0, 28), 384, 58);
+
+        const cleanName = String(mainName || "");
+        const fontSize = cleanName.length > 16 ? 48 : cleanName.length > 10 ? 62 : 78;
+        ctx.fillStyle = "#181412";
+        ctx.font = `900 ${fontSize}px -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, sans-serif`;
+        ctx.fillText(cleanName.slice(0, 22), 384, 155);
+
+        const tex = new THREE.CanvasTexture(c);
+        tex.colorSpace = THREE.SRGBColorSpace;
+        return tex;
+      }
+
+      function createSpringNoteTexture(headerText, linesArray, footerText, bgHex = "#fffdf5") {
+        const c = document.createElement("canvas");
+        c.width = 640;
+        c.height = 460;
+        const ctx = c.getContext("2d");
+
+        ctx.fillStyle = bgHex;
+        ctx.fillRect(0, 0, 640, 460);
+
+        ctx.strokeStyle = "#c99224";
+        ctx.lineWidth = 14;
+        ctx.strokeRect(14, 14, 612, 432);
+
+        ctx.fillStyle = "#9e192b";
+        ctx.font = "800 40px -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(String(headerText || "").slice(0, 22), 320, 64);
+
+        ctx.fillStyle = "#181412";
+        ctx.font = "700 30px -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, sans-serif";
+        const visible = linesArray.slice(0, 5);
+        visible.forEach((line, idx) => {
+          ctx.fillText(line.slice(0, 34), 320, 138 + idx * 44);
+        });
+
+        ctx.fillStyle = "#16653e";
+        ctx.beginPath();
+        if (typeof ctx.roundRect === "function") {
+          ctx.roundRect(120, 372, 400, 52, 26);
+        } else {
+          ctx.rect(120, 372, 400, 52);
+        }
+        ctx.fill();
+
+        ctx.fillStyle = "#fffdf8";
+        ctx.font = "800 22px -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, sans-serif";
+        ctx.fillText(footerText, 320, 398);
+
+        const tex = new THREE.CanvasTexture(c);
+        tex.colorSpace = THREE.SRGBColorSpace;
+        return tex;
+      }
+
+      function makeCoilGeometry(turns = 5, radius = 0.13, height = 0.85) {
+        const pts = [];
+        for (let i = 0; i <= 90; i++) {
+          const u = i / 90;
+          const a = u * Math.PI * 2 * turns;
+          pts.push(new THREE.Vector3(Math.cos(a) * radius, u * height, Math.sin(a) * radius));
+        }
+        return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 90, 0.022, 8, false);
+      }
+
+      function addHolidayGarland(parentGroup, width, xPos, yPos, zPos) {
+        const garland = new THREE.Group();
+        garland.position.set(xPos, yPos, zPos);
+
+        const steps = Math.max(8, Math.floor(width * 2.4));
+        for (let i = 0; i <= steps; i++) {
+          const t = i / steps;
+          const gx = (t - 0.5) * width;
+          const sag = Math.sin(t * Math.PI) * 0.28;
+          const bough = new THREE.Mesh(
+            new THREE.ConeGeometry(0.22, 0.48, 8),
+            mats.pineGarland
+          );
+          bough.rotation.z = (t - 0.5) * 0.65;
+          bough.position.set(gx, -sag, 0.08);
+          garland.add(bough);
+
+          if (i % 3 === 1) {
+            const cone = new THREE.Mesh(new THREE.ConeGeometry(0.075, 0.18, 7), mats.pineConeMat);
+            cone.position.set(gx, -sag - 0.16, 0.16);
+            garland.add(cone);
+          }
+          if (i % 2 === 0) {
+            const bauble = new THREE.Mesh(
+              new THREE.SphereGeometry(0.085, 12, 12),
+              i % 4 === 0 ? mats.brushedGold : new THREE.MeshStandardMaterial({ color: 0x8f1526, roughness: 0.24, metalness: 0.45 })
+            );
+            bauble.position.set(gx, -sag - 0.14, 0.18);
+            garland.add(bauble);
+          }
+        }
+        parentGroup.add(garland);
+      }
+
+      function addHolidayWreath(parentGroup, xPos, yPos, zPos) {
+        const wreath = new THREE.Group();
+        wreath.position.set(xPos, yPos, zPos);
+
+        const ring = new THREE.Mesh(new THREE.TorusGeometry(0.58, 0.18, 12, 24), mats.pineGarland);
+        wreath.add(ring);
+
+        for (let k = 0; k < 8; k++) {
+          const ang = (k / 8) * Math.PI * 2;
+          const berry = new THREE.Mesh(
+            new THREE.SphereGeometry(0.065, 10, 10),
+            k % 2 === 0 ? mats.brushedGold : new THREE.MeshStandardMaterial({ color: 0x8f1526, roughness: 0.25 })
+          );
+          berry.position.set(Math.cos(ang) * 0.58, Math.sin(ang) * 0.58, 0.15);
+          wreath.add(berry);
+        }
+
+        const bowLoopL = new THREE.Mesh(new THREE.TorusGeometry(0.14, 0.04, 10, 16), mats.brushedGold);
+        bowLoopL.position.set(-0.11, 0.62, 0.22);
+        const bowLoopR = new THREE.Mesh(new THREE.TorusGeometry(0.14, 0.04, 10, 16), mats.brushedGold);
+        bowLoopR.position.set(0.11, 0.62, 0.22);
+        wreath.add(bowLoopL, bowLoopR);
+
+        parentGroup.add(wreath);
+      }
+
+      // =========================================================================
+      // 6. ARQUITECTURA DE LOS 3 CUARTOS Y CINTA TRANSPORTADORA
+      // =========================================================================
+      const factoryGroup = new THREE.Group();
+      scene.add(factoryGroup);
+
+      const beltRollers = [];
+      const room1BoxesGroup = new THREE.Group();
+      const room2BoxesGroup = new THREE.Group();
+      const room2TokensGroup = new THREE.Group();
+      const room3GiftsGroup = new THREE.Group();
+
+      scene.add(room1BoxesGroup, room2BoxesGroup, room2TokensGroup, room3GiftsGroup);
+
+      function buildFactoryStructure() {
+        const roomsMeta = [
+          { x: ROOM_X[1], w: 14.5, d: 11.5, title: "Fabrica de Amigo Secreto", wallMat: mats.wallCrimsonVelvet },
+          { x: ROOM_X[2], w: 14.5, d: 11.5, title: "Maquinita Selectora de Santa", wallMat: mats.wallForestPanel },
+          { x: ROOM_X[3], w: 15.8, d: 12.8, title: "Arbolito Navideño", wallMat: mats.wallForestPanel }
+        ];
+
+        roomsMeta.forEach((rm, idx) => {
+          const base = new THREE.Mesh(new THREE.BoxGeometry(rm.w, 0.52, rm.d), mats.floorWood);
+          base.position.set(rm.x, -0.26, 0);
+          base.receiveShadow = true;
+          factoryGroup.add(base);
+
+          const goldBorder = new THREE.Mesh(
+            new THREE.BoxGeometry(rm.w + 0.18, 0.14, rm.d + 0.18),
+            mats.brushedGold
+          );
+          goldBorder.position.set(rm.x, -0.05, 0);
+          factoryGroup.add(goldBorder);
+
+          const backWall = new THREE.Mesh(new THREE.BoxGeometry(rm.w, 6.2, 0.36), rm.wallMat);
+          backWall.position.set(rm.x, 3.1, -rm.d * 0.5);
+          backWall.receiveShadow = true;
+          factoryGroup.add(backWall);
+
+          const wainscot = new THREE.Mesh(new THREE.BoxGeometry(rm.w - 0.1, 1.35, 0.42), mats.mahoganyTrim);
+          wainscot.position.set(rm.x, 0.68, -rm.d * 0.5 + 0.04);
+          factoryGroup.add(wainscot);
+
+          [-rm.w * 0.47, rm.w * 0.47].forEach((px) => {
+            const col = new THREE.Mesh(new THREE.BoxGeometry(0.45, 6.1, 0.45), mats.mahoganyTrim);
+            col.position.set(rm.x + px, 3.05, -rm.d * 0.5 + 0.15);
+            factoryGroup.add(col);
+          });
+
+          const signTex = createNameTagTexture("TALLER NAVIDEÑO", rm.title, idx === 1 ? "#145334" : "#7a1423");
+          const signMesh = new THREE.Mesh(
+            new THREE.PlaneGeometry(7.6, 1.75),
+            new THREE.MeshBasicMaterial({ map: signTex })
+          );
+          signMesh.position.set(rm.x, 5.15, -rm.d * 0.5 + 0.22);
+          factoryGroup.add(signMesh);
+
+          addHolidayGarland(factoryGroup, rm.w - 2.4, rm.x, 4.05, -rm.d * 0.5 + 0.26);
+          addHolidayWreath(factoryGroup, rm.x - rm.w * 0.34, 2.75, -rm.d * 0.5 + 0.26);
+          addHolidayWreath(factoryGroup, rm.x + rm.w * 0.34, 2.75, -rm.d * 0.5 + 0.26);
+        });
+
+        const beltStartX = ROOM_X[1] - 6.2;
+        const beltEndX = ROOM_X[2] + 3.2;
+        const beltLength = beltEndX - beltStartX;
+        const beltCenterX = (beltStartX + beltEndX) * 0.5;
+        const beltZ = -1.2;
+
+        const beltBed = new THREE.Mesh(new THREE.BoxGeometry(beltLength, 0.64, 2.24), mats.brassDark);
+        beltBed.position.set(beltCenterX, 0.32, beltZ);
+        beltBed.castShadow = true;
+        beltBed.receiveShadow = true;
+        factoryGroup.add(beltBed);
+
+        const beltCanvas = document.createElement("canvas");
+        beltCanvas.width = 512;
+        beltCanvas.height = 128;
+        const beltCtx = beltCanvas.getContext("2d");
+        beltCtx.fillStyle = "#1a1814";
+        beltCtx.fillRect(0, 0, 512, 128);
+        for (let i = 0; i < 10; i++) {
+          const x = i * 51;
+          beltCtx.fillStyle = i % 2 === 0 ? "#4a4030" : "#2a241c";
+          beltCtx.fillRect(x, 0, 48, 128);
+          beltCtx.fillStyle = "#d4b45a";
+          beltCtx.fillRect(x + 22, 4, 6, 120);
+          beltCtx.fillStyle = "#8a7840";
+          beltCtx.fillRect(x + 4, 8, 3, 112);
+          beltCtx.fillRect(x + 41, 8, 3, 112);
+        }
+        beltCtx.fillStyle = "#c9a84a";
+        beltCtx.fillRect(0, 0, 512, 8);
+        beltCtx.fillRect(0, 120, 512, 8);
+        const beltTex = new THREE.CanvasTexture(beltCanvas);
+        beltTex.wrapS = THREE.RepeatWrapping;
+        beltTex.wrapT = THREE.RepeatWrapping;
+        beltTex.repeat.set(beltLength / 2.0, 1);
+        beltTex.colorSpace = THREE.SRGBColorSpace;
+        const beltSurfaceMat = new THREE.MeshStandardMaterial({
+          map: beltTex,
+          roughness: 0.42,
+          metalness: 0.08
+        });
+        const beltSurface = new THREE.Mesh(new THREE.BoxGeometry(beltLength - 0.1, 0.16, 2.1), beltSurfaceMat);
+        beltSurface.position.set(beltCenterX, 0.74, beltZ);
+        beltSurface.receiveShadow = true;
+        factoryGroup.add(beltSurface);
+        beltRollers.push({ isBeltSurface: true, tex: beltTex, mesh: beltSurface });
+
+        [-1.15, 1.15].forEach((dz) => {
+          const rail = new THREE.Mesh(new THREE.BoxGeometry(beltLength, 0.2, 0.16), mats.brushedGold);
+          rail.position.set(beltCenterX, 0.84, beltZ + dz);
+          factoryGroup.add(rail);
+        });
+
+        const tunnelX = (ROOM_X[1] + ROOM_X[2]) * 0.5;
+        const archOuter = new THREE.Mesh(
+          new THREE.TorusGeometry(2.3, 0.32, 14, 32, Math.PI),
+          mats.wallCrimsonVelvet
+        );
+        archOuter.rotation.y = Math.PI / 2;
+        archOuter.position.set(tunnelX, 0.5, beltZ);
+        factoryGroup.add(archOuter);
+
+        const archTrim = new THREE.Mesh(
+          new THREE.TorusGeometry(2.32, 0.09, 10, 32, Math.PI),
+          mats.brushedGold
+        );
+        archTrim.rotation.y = Math.PI / 2;
+        archTrim.position.set(tunnelX + 0.32, 0.5, beltZ);
+        factoryGroup.add(archTrim);
+      }
+
+      // =========================================================================
+      // 7. CUARTO 1: Fabrica de Amigo Secreto
+      // =========================================================================
+      const room1BoxRigs = new Map();
+
+      function rebuildRoom1Boxes() {
+        room1BoxesGroup.clear();
+        room1BoxRigs.clear();
+
+        if (participants.length === 0) return;
+
+        const allDecided = allParticipationDecided();
+        const visibleList = allDecided
+          ? participants.filter((p) => (p.status === "yes" && !p.caught) || p.status === "declined")
+          : participants;
+
+        const count = visibleList.length;
+        if (count === 0) return;
+
+        const spacing = Math.min(2.2, 11.0 / Math.max(1, count));
+        const startX = ROOM_X[1] - ((count - 1) * spacing) * 0.5;
+
+        visibleList.forEach((p, idx) => {
+          const origIdx = Math.max(0, participants.findIndex((item) => item.id === p.id));
+          const palette = BOX_PALETTES[origIdx % BOX_PALETTES.length];
+          const root = new THREE.Group();
+
+          const baseX = startX + idx * spacing;
+          const isDeclined = p.status === "declined";
+          const isYes = p.status === "yes";
+          const baseZ = isDeclined ? 2.5 : -1.2;
+          const baseY = isDeclined ? 0.0 : 0.72;
+
+          root.position.set(baseX, baseY, baseZ);
+
+          const boxMat = new THREE.MeshStandardMaterial({
+            color: isDeclined ? 0x4b423a : palette.box,
+            roughness: 0.44,
+            metalness: 0.08
+          });
+          const ribbonMat = new THREE.MeshStandardMaterial({
+            color: isDeclined ? 0x6a5a48 : palette.ribbon,
+            roughness: 0.24,
+            metalness: 0.82
+          });
+
+          const boxW = 1.05;
+          const boxH = 0.82;
+
+          const body = new THREE.Mesh(new THREE.BoxGeometry(boxW, boxH, boxW), boxMat);
+          body.position.y = boxH * 0.5;
+          body.castShadow = true;
+          body.userData = { room1ParticipantId: p.id };
+          root.add(body);
+
+          const isPending = !isYes && !isDeclined;
+          const statusLabel = isYes ? "✓ ACEPTÓ" : isDeclined ? "✕ RECHAZÓ" : "PENDIENTE";
+          const tagTex = createNameTagTexture(statusLabel, p.name, isYes ? "#16653e" : isDeclined ? "#7a3a20" : "#9e192b");
+          const tagMesh = new THREE.Mesh(
+            new THREE.PlaneGeometry(boxW - 0.08, boxH * 0.72),
+            new THREE.MeshBasicMaterial({ map: tagTex })
+          );
+          tagMesh.position.set(0, boxH * 0.5, boxW * 0.5 + 0.02);
+          tagMesh.userData = { room1ParticipantId: p.id };
+          root.add(tagMesh);
+
+          const lidPivot = new THREE.Group();
+          lidPivot.position.set(0, boxH, -boxW * 0.5);
+          const lidMesh = new THREE.Mesh(new THREE.BoxGeometry(boxW + 0.08, 0.16, boxW + 0.08), boxMat);
+          lidMesh.position.set(0, 0.08, boxW * 0.5);
+          lidMesh.castShadow = true;
+          lidMesh.userData = { room1ParticipantId: p.id };
+          lidPivot.add(lidMesh);
+
+          const bow = new THREE.Mesh(new THREE.TorusGeometry(0.18, 0.04, 10, 20), ribbonMat);
+          bow.position.set(0, 0.2, boxW * 0.5);
+          bow.userData = { room1ParticipantId: p.id };
+          lidPivot.add(bow);
+
+          root.add(lidPivot);
+
+          const springGroup = new THREE.Group();
+          springGroup.position.set(0, boxH * 0.85, 0);
+          const coil = new THREE.Mesh(makeCoilGeometry(4.5, 0.12, 0.78), mats.brushedGold);
+          springGroup.add(coil);
+
+          const noteLines = isYes
+            ? ["Participa en el intercambio"]
+            : isDeclined
+              ? ["No participa"]
+              : ["¿Participa en el intercambio?"];
+          const noteFooter = isYes ? "Aceptado" : isDeclined ? "Rechazado" : "Clic para decidir";
+          const noteTex = createSpringNoteTexture(p.name, noteLines, noteFooter, "#fffdf5");
+          const noteMesh = new THREE.Mesh(
+            new THREE.PlaneGeometry(1.55, 1.1),
+            new THREE.MeshBasicMaterial({ map: noteTex, side: THREE.DoubleSide })
+          );
+          noteMesh.position.set(0, 1.35, 0.05);
+          noteMesh.userData = { room1ParticipantId: p.id };
+          springGroup.add(noteMesh);
+
+          root.add(springGroup);
+
+          const startOpen = isPending ? 1 : 0;
+          lidPivot.rotation.x = isPending ? -1.28 : 0;
+          springGroup.visible = isPending;
+          springGroup.scale.set(1, isPending ? 1 : 0.05, 1);
+
+          room1BoxesGroup.add(root);
+          room1BoxRigs.set(p.id, {
+            root,
+            lidPivot,
+            springGroup,
+            baseX,
+            baseY,
+            baseZ,
+            opened: isPending,
+            openAnim: startOpen,
+            closeAnim: 1 - startOpen
+          });
+        });
+      }
+
+      // =========================================================================
+      // 8. CUARTO 2: Maquinita Selectora de Santa
+      // =========================================================================
+      const clawRig = {
+        gantryX: null,
+        carriageZ: null,
+        cable: null,
+        head: null,
+        fingers: [],
+        slotCoin: null
+      };
+
+      const clawCabinetBoxes = new Map();
+      let dispensedBoxMesh = null;
+
+      function buildClawMachine() {
+        const cx = ROOM_X[2];
+        const cz = -0.4;
+        const machineGroup = new THREE.Group();
+        machineGroup.position.set(cx, 0, cz);
+
+        const lowerCabinet = new THREE.Mesh(new THREE.BoxGeometry(5.2, 1.65, 4.2), mats.wallCrimsonVelvet);
+        lowerCabinet.position.y = 0.825;
+        lowerCabinet.castShadow = true;
+        lowerCabinet.receiveShadow = true;
+        machineGroup.add(lowerCabinet);
+
+        const goldTrimBase = new THREE.Mesh(new THREE.BoxGeometry(5.36, 0.16, 4.36), mats.brushedGold);
+        goldTrimBase.position.y = 1.66;
+        machineGroup.add(goldTrimBase);
+
+        const slotPlate = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.45, 0.14), mats.brushedGold);
+        slotPlate.position.set(-1.6, 1.15, 2.12);
+        machineGroup.add(slotPlate);
+
+        const slotHole = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.24, 0.18), mats.brassDark);
+        slotHole.position.set(-1.6, 1.15, 2.13);
+        machineGroup.add(slotHole);
+
+        const coinMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.05, 24), mats.brushedGold);
+        coinMesh.rotation.z = Math.PI / 2;
+        coinMesh.position.set(-1.6, 1.15, 2.55);
+        coinMesh.visible = false;
+        machineGroup.add(coinMesh);
+        clawRig.slotCoin = coinMesh;
+
+        const chuteFrame = new THREE.Mesh(new THREE.BoxGeometry(1.55, 1.05, 0.45), mats.brushedGold);
+        chuteFrame.position.set(1.55, 0.72, 2.18);
+        machineGroup.add(chuteFrame);
+
+        const chuteHole = new THREE.Mesh(new THREE.BoxGeometry(1.25, 0.78, 0.5), mats.brassDark);
+        chuteHole.position.set(1.55, 0.68, 2.2);
+        machineGroup.add(chuteHole);
+
+        const glassH = 3.5;
+        const glassBox = new THREE.Mesh(new THREE.BoxGeometry(4.9, glassH, 3.9), mats.glassArcade);
+        glassBox.position.y = 1.7 + glassH * 0.5;
+        machineGroup.add(glassBox);
+
+        [
+          [-2.45, -1.95],
+          [2.45, -1.95],
+          [-2.45, 1.95],
+          [2.45, 1.95]
+        ].forEach(([px, pz]) => {
+          const post = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, glassH, 12), mats.brushedGold);
+          post.position.set(px, 1.7 + glassH * 0.5, pz);
+          machineGroup.add(post);
+        });
+
+        const roof = new THREE.Mesh(new THREE.BoxGeometry(5.4, 0.65, 4.4), mats.wallCrimsonVelvet);
+        roof.position.y = 1.7 + glassH + 0.32;
+        roof.castShadow = true;
+        machineGroup.add(roof);
+
+        const roofBannerTex = createNameTagTexture("SORTEO", "MAQUINITA SELECTORA DE SANTA", "#9e192b");
+        const roofBanner = new THREE.Mesh(
+          new THREE.PlaneGeometry(4.6, 0.52),
+          new THREE.MeshBasicMaterial({ map: roofBannerTex })
+        );
+        roofBanner.position.set(0, 1.7 + glassH + 0.32, 2.22);
+        machineGroup.add(roofBanner);
+
+        const gantryX = new THREE.Group();
+        gantryX.position.set(0, 4.85, 0);
+        const railBar = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 3.6, 10), mats.brassDark);
+        railBar.rotation.x = Math.PI / 2;
+        gantryX.add(railBar);
+        machineGroup.add(gantryX);
+        clawRig.gantryX = gantryX;
+
+        const carriageZ = new THREE.Group();
+        const motorBox = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.32, 0.45), mats.brushedGold);
+        carriageZ.add(motorBox);
+        gantryX.add(carriageZ);
+        clawRig.carriageZ = carriageZ;
+
+        const cable = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 1, 8), mats.brassDark);
+        carriageZ.add(cable);
+        clawRig.cable = cable;
+
+        const head = new THREE.Group();
+        const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.22, 0.2, 14), mats.brushedGold);
+        head.add(hub);
+
+        clawRig.fingers = [];
+        for (let f = 0; f < 3; f++) {
+          const pivot = new THREE.Group();
+          pivot.rotation.y = (f * Math.PI * 2) / 3;
+          const upper = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.38, 0.08), mats.brassDark);
+          upper.position.set(0.16, -0.18, 0);
+          upper.rotation.z = 0.42;
+
+          const tip = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.32, 0.07), mats.brushedGold);
+          tip.position.set(0.22, -0.45, 0);
+          tip.rotation.z = -0.35;
+
+          pivot.add(upper, tip);
+          head.add(pivot);
+          clawRig.fingers.push(pivot);
+        }
+
+        carriageZ.add(head);
+        clawRig.head = head;
+
+        factoryGroup.add(machineGroup);
+      }
+
+      function rebuildRoom2CabinetAndTokens() {
+        room2BoxesGroup.clear();
+        room2TokensGroup.clear();
+        clawCabinetBoxes.clear();
+        if (dispensedBoxMesh) {
+          scene.remove(dispensedBoxMesh);
+          dispensedBoxMesh = null;
+        }
+
+        const confirmed = participants.filter((p) => p.status === "yes");
+        const remainingInCabinet = confirmed.filter((p) => !p.caught);
+        const n = remainingInCabinet.length;
+        if (n === 0) return;
+
+        const cols = Math.min(4, Math.max(2, Math.ceil(Math.sqrt(n))));
+        const rows = Math.ceil(n / cols);
+        const cellX = Math.min(1.05, 3.2 / cols);
+        const cellZ = Math.min(0.95, 2.6 / rows);
+        const startLocalX = -((cols - 1) * cellX) * 0.5;
+        const startLocalZ = -((rows - 1) * cellZ) * 0.5 - 0.15;
+
+        remainingInCabinet.forEach((p, idx) => {
+          const palette = BOX_PALETTES[idx % BOX_PALETTES.length];
+          const col = idx % cols;
+          const row = Math.floor(idx / cols);
+          const localX = startLocalX + col * cellX;
+          const localZ = startLocalZ + row * cellZ;
+          const worldX = ROOM_X[2] + localX;
+          const worldZ = -0.4 + localZ;
+          const worldY = 2.02;
+
+          const boxGroup = new THREE.Group();
+          boxGroup.position.set(worldX, worldY, worldZ);
+
+          const body = new THREE.Mesh(
+            new THREE.BoxGeometry(0.58, 0.5, 0.58),
+            new THREE.MeshStandardMaterial({ color: palette.box, roughness: 0.38, metalness: 0.1 })
+          );
+          body.castShadow = true;
+
+          const ribbon = new THREE.Mesh(
+            new THREE.BoxGeometry(0.61, 0.52, 0.1),
+            new THREE.MeshStandardMaterial({ color: palette.ribbon, roughness: 0.24, metalness: 0.8 })
+          );
+          const ribbon2 = new THREE.Mesh(
+            new THREE.BoxGeometry(0.1, 0.52, 0.61),
+            new THREE.MeshStandardMaterial({ color: palette.ribbon, roughness: 0.24, metalness: 0.8 })
+          );
+
+          boxGroup.add(body, ribbon, ribbon2);
+          room2BoxesGroup.add(boxGroup);
+          clawCabinetBoxes.set(p.id, { mesh: boxGroup, palette, baseX: worldX, baseZ: worldZ });
+        });
+
+        const coinCols = n <= 7 ? n : Math.ceil(n / 2);
+        const coinR = n > 10 ? 0.42 : n > 6 ? 0.48 : 0.55;
+        const gapX = coinR * 2.05;
+        const gapZ = coinR * 2.1;
+
+        remainingInCabinet.forEach((p, idx) => {
+          const tokenGroup = new THREE.Group();
+          const col = idx % coinCols;
+          const row = Math.floor(idx / coinCols);
+          const itemsInRow = Math.min(coinCols, n - row * coinCols);
+          const rowStartX = ROOM_X[2] - ((itemsInRow - 1) * gapX) * 0.5;
+          const tx = rowStartX + col * gapX;
+          const tz = 3.85 + row * gapZ;
+          tokenGroup.position.set(tx, 0.12, tz);
+
+          const c = document.createElement("canvas");
+          c.width = 256;
+          c.height = 256;
+          const ctx = c.getContext("2d");
+          const grd = ctx.createRadialGradient(128, 110, 20, 128, 128, 120);
+          grd.addColorStop(0, "#f5e6a0");
+          grd.addColorStop(0.55, "#d4a024");
+          grd.addColorStop(1, "#8a6410");
+          ctx.fillStyle = grd;
+          ctx.beginPath();
+          ctx.arc(128, 128, 120, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = "#fff8d0";
+          ctx.lineWidth = 8;
+          ctx.stroke();
+          ctx.fillStyle = "#6b1018";
+          ctx.font = "800 26px -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif";
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText("MONEDA", 128, 72);
+          const nm = String(p.name || "").slice(0, 12);
+          const fs = nm.length > 9 ? 32 : nm.length > 6 ? 40 : 50;
+          ctx.fillStyle = "#1a1208";
+          ctx.font = `900 ${fs}px -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif`;
+          ctx.fillText(nm, 128, 142);
+          const coinFaceTex = new THREE.CanvasTexture(c);
+          coinFaceTex.colorSpace = THREE.SRGBColorSpace;
+
+          const coinMat = new THREE.MeshStandardMaterial({
+            map: coinFaceTex,
+            roughness: 0.28,
+            metalness: 0.72
+          });
+          const coinDisc = new THREE.Mesh(new THREE.CylinderGeometry(coinR, coinR, 0.12, 32), coinMat);
+          coinDisc.castShadow = true;
+          coinDisc.userData = { tokenPlayerId: p.id };
+          tokenGroup.add(coinDisc);
+
+          const edge = new THREE.Mesh(
+            new THREE.TorusGeometry(coinR, 0.035, 8, 28),
+            new THREE.MeshStandardMaterial({ color: 0xe8c458, roughness: 0.28, metalness: 0.9 })
+          );
+          edge.rotation.x = Math.PI / 2;
+          edge.userData = { tokenPlayerId: p.id };
+          tokenGroup.add(edge);
+
+          room2TokensGroup.add(tokenGroup);
+        });
+      }
+
+      function spawnDispensedGiftBox(giverParticipant) {
+        if (dispensedBoxMesh) {
+          scene.remove(dispensedBoxMesh);
+          dispensedBoxMesh = null;
+        }
+        const palette = BOX_PALETTES[Math.floor(Math.random() * BOX_PALETTES.length)];
+        const group = new THREE.Group();
+        group.position.set(ROOM_X[2] + 1.55, 0.42, 2.35);
+
+        const body = new THREE.Mesh(
+          new THREE.BoxGeometry(0.76, 0.62, 0.76),
+          new THREE.MeshStandardMaterial({ color: palette.box, roughness: 0.35, metalness: 0.1 })
+        );
+        body.castShadow = true;
+        body.userData = { dispensedGiverId: giverParticipant.id };
+
+        const tagTex = createNameTagTexture("TURNO DE", giverParticipant.name, "#16653e");
+        const tag = new THREE.Mesh(
+          new THREE.PlaneGeometry(0.7, 0.26),
+          new THREE.MeshBasicMaterial({ map: tagTex })
+        );
+        tag.position.set(0, 0, 0.4);
+        tag.userData = { dispensedGiverId: giverParticipant.id };
+
+        const lid = new THREE.Mesh(
+          new THREE.BoxGeometry(0.82, 0.14, 0.82),
+          new THREE.MeshStandardMaterial({ color: palette.ribbon, roughness: 0.24, metalness: 0.82 })
+        );
+        lid.position.y = 0.36;
+        lid.userData = { dispensedGiverId: giverParticipant.id };
+
+        group.add(body, tag, lid);
+        scene.add(group);
+        dispensedBoxMesh = group;
+      }
+
+      // =========================================================================
+      // 9. CUARTO 3: Arbolito Navideño Y BANDA SIN DUPLICACIONES BORROSAS
+      // =========================================================================
+      const treeGroup = new THREE.Group();
+      treeGroup.position.set(ROOM_X[3], 0, -1.65);
+      scene.add(treeGroup);
+
+      const spiralBulbs = [];
+      let bulbSpeed = 1.4;
+      let ribbonText = "";
+      let ribbonRepeatCount = 1;
+
+      const ribbonCanvas = document.createElement("canvas");
+      ribbonCanvas.width = 4096;
+      ribbonCanvas.height = 512;
+      const ribbonCtx = ribbonCanvas.getContext("2d");
+      const ribbonTexture = new THREE.CanvasTexture(ribbonCanvas);
+      ribbonTexture.wrapS = THREE.RepeatWrapping;
+      ribbonTexture.wrapT = THREE.ClampToEdgeWrapping;
+      ribbonTexture.anisotropy = 8;
+      ribbonTexture.minFilter = THREE.LinearMipmapLinearFilter;
+      ribbonTexture.magFilter = THREE.LinearFilter;
+      ribbonTexture.colorSpace = THREE.SRGBColorSpace;
+
+      function updateRibbonTexture() {
+        const w = ribbonCanvas.width;
+        const h = ribbonCanvas.height;
+
+        ribbonCtx.clearRect(0, 0, w, h);
+        ribbonCtx.fillStyle = "#961628";
+        ribbonCtx.fillRect(0, 0, w, h);
+
+        ribbonCtx.fillStyle = "#deb038";
+        ribbonCtx.fillRect(0, 0, w, 28);
+        ribbonCtx.fillRect(0, h - 28, w, 28);
+
+        const cleanMsg = String(ribbonText || "").trim();
+        if (!cleanMsg) {
+          ribbonRepeatCount = 1;
+          ribbonTexture.repeat.set(1, 1);
+          ribbonTexture.needsUpdate = true;
+          return;
+        }
+
+        const fontSize = cleanMsg.length <= 16 ? 128 : cleanMsg.length <= 28 ? 104 : 84;
+        ribbonCtx.font = `800 ${fontSize}px -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, sans-serif`;
+        ribbonCtx.textAlign = "left";
+        ribbonCtx.textBaseline = "middle";
+
+        const separator = "   ✦   ";
+        const phrase = `${cleanMsg}${separator}`;
+        const phraseWidth = Math.max(420, ribbonCtx.measureText(phrase).width);
+
+        // Ajustar el número de repeticiones para que cubra el canvas sin solaparse ni cortarse feo
+        const copies = Math.max(1, Math.min(8, Math.round(w / phraseWidth)));
+        const tileWidth = w / copies;
+        ribbonRepeatCount = copies;
+        ribbonTexture.repeat.set(copies, 1);
+
+        ribbonCtx.save();
+        ribbonCtx.shadowColor = "rgba(0, 0, 0, 0.45)";
+        ribbonCtx.shadowBlur = 8;
+        ribbonCtx.shadowOffsetY = 3;
+
+        for (let i = 0; i < copies; i++) {
+          const xStart = i * tileWidth;
+          // Centrar el mensaje dentro de cada segmento de la cinta
+          const msgWidth = ribbonCtx.measureText(cleanMsg).width;
+          const xCentered = xStart + Math.max(24, (tileWidth - msgWidth) * 0.5);
+
+          ribbonCtx.fillStyle = "#fffdf6";
+          ribbonCtx.fillText(cleanMsg, xCentered, h * 0.5 + 2);
+
+          if (copies > 1) {
+            const sepX = xStart + tileWidth - ribbonCtx.measureText("✦").width * 0.5;
+            ribbonCtx.fillStyle = "#f7d56e";
+            ribbonCtx.fillText("✦", sepX, h * 0.5 + 2);
+          }
+        }
+        ribbonCtx.restore();
+        ribbonTexture.needsUpdate = true;
+      }
+
+      let topStarMesh = null;
+
+      function buildRoom3ChristmasTree() {
+        treeGroup.clear();
+        spiralBulbs.length = 0;
+
+        const pot = new THREE.Mesh(new THREE.CylinderGeometry(1.22, 0.94, 0.78, 28), mats.mahoganyTrim);
+        pot.position.y = 0.39;
+        pot.castShadow = true;
+        treeGroup.add(pot);
+
+        const potGoldRing = new THREE.Mesh(new THREE.CylinderGeometry(1.25, 1.25, 0.12, 28), mats.brushedGold);
+        potGoldRing.position.y = 0.74;
+        treeGroup.add(potGoldRing);
+
+        const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.42, 1.35, 18), mats.mahoganyTrim);
+        trunk.position.y = 1.3;
+        treeGroup.add(trunk);
+
+        const greens = [0x114529, 0x155232, 0x19603b, 0x1e6e44, 0x237d4e];
+        for (let i = 0; i < 10; i++) {
+          const u = i / 9;
+          const yPos = 1.85 + u * 4.25;
+          const radius = (1 - u * 0.78) * 2.85;
+          const height = (1 - u * 0.45) * 1.38;
+          const cone = new THREE.Mesh(
+            new THREE.ConeGeometry(radius, height, 24),
+            new THREE.MeshStandardMaterial({ color: greens[i % greens.length], roughness: 0.72, metalness: 0.04 })
+          );
+          cone.position.y = yPos;
+          cone.castShadow = true;
+          cone.receiveShadow = true;
+          treeGroup.add(cone);
+        }
+
+        const starShape = new THREE.Shape();
+        for (let p = 0; p < 10; p++) {
+          const r = p % 2 === 0 ? 0.62 : 0.26;
+          const a = (p * Math.PI) / 5 - Math.PI / 2;
+          if (p === 0) starShape.moveTo(Math.cos(a) * r, Math.sin(a) * r);
+          else starShape.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+        }
+        starShape.closePath();
+        const starGeo = new THREE.ExtrudeGeometry(starShape, { depth: 0.16, bevelEnabled: true, bevelSize: 0.03, bevelThickness: 0.03 });
+        starGeo.center();
+        topStarMesh = new THREE.Mesh(
+          starGeo,
+          new THREE.MeshStandardMaterial({
+            color: 0xf7d05c,
+            emissive: 0xd99b26,
+            emissiveIntensity: 1.05,
+            roughness: 0.22,
+            metalness: 0.75
+          })
+        );
+        topStarMesh.position.y = 7.05;
+        treeGroup.add(topStarMesh);
+
+        const sphereColors = [0x9e192b, 0xd9a12b, 0x16653e, 0x7c1523, 0xe8c458];
+        const spGeo = new THREE.SphereGeometry(0.21, 20, 20);
+        for (let i = 0; i < 24; i++) {
+          const t = 0.24 + (i / 24) * 0.64;
+          const ang = i * 2.399;
+          const rTree = Math.pow(1 - t, 0.85) * 2.85 + 0.15;
+          const y = t * 6.85;
+          const sp = new THREE.Mesh(
+            spGeo,
+            new THREE.MeshStandardMaterial({
+              color: sphereColors[i % sphereColors.length],
+              roughness: 0.2,
+              metalness: 0.62
+            })
+          );
+          sp.position.set(Math.cos(ang) * rTree, y, Math.sin(ang) * rTree);
+          sp.castShadow = true;
+          treeGroup.add(sp);
+        }
+
+        const bulbGeo = new THREE.SphereGeometry(0.1, 12, 12);
+        const bulbHexes = [0xffbe3b, 0xc92a3d, 0x2ea868, 0xffd97d, 0xd99b26];
+        for (let i = 0; i < 72; i++) {
+          const frac = i / 71;
+          const t = 0.24 + frac * 0.68;
+          const ang = frac * Math.PI * 13;
+          const r = Math.pow(1 - t, 0.85) * 2.85 + 0.12;
+          const y = t * 6.85;
+          const col = bulbHexes[i % bulbHexes.length];
+          const mat = new THREE.MeshStandardMaterial({
+            color: col,
+            emissive: new THREE.Color(col),
+            emissiveIntensity: 1.4,
+            roughness: 0.22
+          });
+          const bulb = new THREE.Mesh(bulbGeo, mat);
+          bulb.position.set(Math.cos(ang) * r, y, Math.sin(ang) * r);
+          treeGroup.add(bulb);
+          spiralBulbs.push({ mat, phase: i * 0.38 });
+        }
+
+        updateRibbonTexture();
+        const ribbonWidth = 0.44;
+        const halfW = ribbonWidth * 0.5;
+        const ribbonSegments = 220;
+        const positions = [];
+        const uvs = [];
+        const indices = [];
+
+        for (let i = 0; i <= ribbonSegments; i++) {
+          const u = i / ribbonSegments;
+          const t = 0.26 + u * 0.56;
+          const ang = -u * Math.PI * 2 * 2.2;
+          const r = Math.pow(1 - t, 0.85) * 2.84 + 0.16;
+          const yCenter = t * 6.85;
+
+          const cx = Math.cos(ang) * r;
+          const cz = Math.sin(ang) * r;
+          const nx = Math.cos(ang);
+          const nz = Math.sin(ang);
+
+          positions.push(
+            cx + nx * 0.03, yCenter - halfW, cz + nz * 0.03,
+            cx + nx * 0.05, yCenter + halfW, cz + nz * 0.05
+          );
+          uvs.push(u, 0, u, 1);
+
+          if (i < ribbonSegments) {
+            const base = i * 2;
+            indices.push(base, base + 2, base + 1, base + 1, base + 2, base + 3);
+          }
+        }
+
+        const ribbonGeo = new THREE.BufferGeometry();
+        ribbonGeo.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+        ribbonGeo.setAttribute("uv", new THREE.Float32BufferAttribute(uvs, 2));
+        ribbonGeo.setIndex(indices);
+        ribbonGeo.computeVertexNormals();
+
+        const ribbonMesh = new THREE.Mesh(
+          ribbonGeo,
+          new THREE.MeshStandardMaterial({
+            map: ribbonTexture,
+            roughness: 0.34,
+            metalness: 0.12,
+            side: THREE.DoubleSide
+          })
+        );
+        treeGroup.add(ribbonMesh);
+
+        const trimPtsBottom = [];
+        const trimPtsTop = [];
+        for (let i = 0; i <= 160; i++) {
+          const u = i / 160;
+          const t = 0.26 + u * 0.56;
+          const ang = -u * Math.PI * 2 * 2.2;
+          const r = Math.pow(1 - t, 0.85) * 2.84 + 0.15;
+          const yCenter = t * 6.85;
+          trimPtsBottom.push(new THREE.Vector3(Math.cos(ang) * r, yCenter - halfW, Math.sin(ang) * r));
+          trimPtsTop.push(new THREE.Vector3(Math.cos(ang) * r, yCenter + halfW, Math.sin(ang) * r));
+        }
+        const trimGeoBot = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(trimPtsBottom), 160, 0.015, 6, false);
+        const trimGeoTop = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(trimPtsTop), 160, 0.015, 6, false);
+        treeGroup.add(new THREE.Mesh(trimGeoBot, mats.brushedGold), new THREE.Mesh(trimGeoTop, mats.brushedGold));
+      }
+
+      const room3GiftRigs = new Map();
+
+      function rebuildRoom3WishlistBoxes() {
+        room3GiftsGroup.clear();
+        room3GiftRigs.clear();
+
+        const list = participants.filter((p) => p.status === "yes" && p.caught);
+        if (list.length === 0) return;
+
+        const n = list.length;
+        const boxW = Math.min(1.55, 12.5 / Math.max(1, n));
+        const boxH = 1.05;
+        const gapX = boxW + 0.22;
+        const rowStartX = ROOM_X[3] - ((n - 1) * gapX) * 0.5;
+
+        list.forEach((p, idx) => {
+          const origIdx = Math.max(0, participants.findIndex((item) => item.id === p.id));
+          const palette = BOX_PALETTES[origIdx % BOX_PALETTES.length];
+          const root = new THREE.Group();
+
+          const posX = rowStartX + idx * gapX;
+          const posZ = 1.55;
+          const posY = 0;
+
+          root.position.set(posX, posY, posZ);
+
+          const boxMat = new THREE.MeshStandardMaterial({
+            color: palette.box,
+            roughness: 0.36,
+            metalness: 0.12
+          });
+          const ribMat = new THREE.MeshStandardMaterial({
+            color: palette.ribbon,
+            roughness: 0.22,
+            metalness: 0.85
+          });
+
+          const body = new THREE.Mesh(new THREE.BoxGeometry(boxW, boxH, boxW), boxMat);
+          body.position.y = boxH * 0.5;
+          body.castShadow = true;
+          body.receiveShadow = true;
+          body.userData = { room3OwnerId: p.id };
+          root.add(body);
+
+          const tagTex = createNameTagTexture("REGALO DE", p.name, "#7a1423");
+          const tag = new THREE.Mesh(
+            new THREE.PlaneGeometry(boxW * 0.92, boxH * 0.82),
+            new THREE.MeshBasicMaterial({ map: tagTex })
+          );
+          tag.position.set(0, boxH * 0.5, boxW * 0.5 + 0.03);
+          tag.userData = { room3OwnerId: p.id };
+          root.add(tag);
+
+          const lid = new THREE.Group();
+          lid.position.set(0, boxH, 0);
+          const lidMesh = new THREE.Mesh(new THREE.BoxGeometry(boxW + 0.08, 0.16, boxW + 0.08), boxMat);
+          lidMesh.position.y = 0.08;
+          lidMesh.castShadow = true;
+          lidMesh.userData = { room3OwnerId: p.id };
+          lid.add(lidMesh);
+
+          const bow = new THREE.Mesh(new THREE.TorusGeometry(0.18, 0.04, 10, 20), ribMat);
+          bow.position.y = 0.22;
+          lid.add(bow);
+          root.add(lid);
+
+          const springGroup = new THREE.Group();
+          springGroup.position.set(0, boxH * 0.85, 0);
+          springGroup.visible = false;
+
+          const coil = new THREE.Mesh(makeCoilGeometry(5.0, 0.14, 0.92), mats.brushedGold);
+          springGroup.add(coil);
+
+          const wishLines =
+            p.wishes && p.wishes.length > 0
+              ? p.wishes.map((w, i) => `${i + 1}. ${w}`)
+              : ["Sin propuestas"];
+
+          const cardTex = createSpringNoteTexture(
+            p.name,
+            wishLines,
+            "Editar propuestas",
+            "#fffdf5"
+          );
+          const cardMat = new THREE.MeshBasicMaterial({ map: cardTex, side: THREE.DoubleSide });
+          const cardMesh = new THREE.Mesh(new THREE.PlaneGeometry(1.68, 1.18), cardMat);
+          cardMesh.position.set(0, 1.52, 0.06);
+          cardMesh.userData = { room3OwnerId: p.id, isWishlistCard: true };
+          springGroup.add(cardMesh);
+
+          root.add(springGroup);
+          room3GiftsGroup.add(root);
+
+          room3GiftRigs.set(p.id, {
+            lid,
+            springGroup,
+            cardMat,
+            opened: false,
+            springAmount: 0
+          });
+        });
+      }
+
+      // =========================================================================
+      // 10. DESTELLOS AMBIENTALES CÁLIDOS (SIN NIEVE)
+      // =========================================================================
+      const SPARKLE_COUNT = 160;
+      const spPos = new Float32Array(SPARKLE_COUNT * 3);
+      const spSize = new Float32Array(SPARKLE_COUNT);
+      const spPhase = new Float32Array(SPARKLE_COUNT);
+      const spColor = new Float32Array(SPARKLE_COUNT * 4);
+      const spDrift = new Float32Array(SPARKLE_COUNT);
+
+      for (let i = 0; i < SPARKLE_COUNT; i++) {
+        spPos[i * 3 + 0] = (Math.random() - 0.5) * 52;
+        spPos[i * 3 + 1] = 0.8 + Math.random() * 7.5;
+        spPos[i * 3 + 2] = (Math.random() - 0.5) * 12;
+        spSize[i] = 8 + Math.random() * 11;
+        spPhase[i] = Math.random();
+        spDrift[i] = Math.random() * Math.PI * 2;
+
+        spColor[i * 4 + 0] = 1.0;
+        spColor[i * 4 + 1] = 0.84;
+        spColor[i * 4 + 2] = 0.42;
+        spColor[i * 4 + 3] = 0.55;
+      }
+
+      const spGeo = new THREE.BufferGeometry();
+      spGeo.setAttribute("position", new THREE.BufferAttribute(spPos, 3));
+      spGeo.setAttribute("aSize", new THREE.BufferAttribute(spSize, 1));
+      spGeo.setAttribute("aPhase", new THREE.BufferAttribute(spPhase, 1));
+      spGeo.setAttribute("aColor", new THREE.BufferAttribute(spColor, 4));
+
+      const spMat = new THREE.ShaderMaterial({
+        uniforms: {
+          uTime: { value: 0 },
+          uPointMultiplier: { value: window.innerHeight / (2.0 * Math.tan((42.0 * Math.PI) / 360.0)) }
+        },
+        vertexShader: document.getElementById("sparkleVertexShader").textContent,
+        fragmentShader: document.getElementById("sparkleFragmentShader").textContent,
+        transparent: true,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending
+      });
+
+      scene.add(new THREE.Points(spGeo, spMat));
+
+      // =========================================================================
+      // 11. NAVEGACIÓN ENTRE CUARTOS
+      // =========================================================================
+      const guideTitle = document.getElementById("guideTitle");
+      const guideDesc = document.getElementById("guideDesc");
+      const guidePrimaryActionBtn = document.getElementById("guidePrimaryActionBtn");
+      const clawHud = document.getElementById("clawHud");
+
+      function switchToRoom(roomNum) {
+        currentRoom = roomNum;
+        const preset = CAMERA_PRESETS[roomNum];
+        desiredCamPos.copy(preset.pos);
+        desiredCamTarget.copy(preset.target);
+        cameraTransitioning = true;
+
+        document.querySelectorAll(".room-tab").forEach((btn) => {
+          btn.classList.toggle("is-active", Number(btn.dataset.room) === roomNum);
+        });
+
+        clawHud.classList.toggle("is-visible", roomNum === 2);
+
+        if (roomNum === 1) {
+          guideTitle.textContent = "Fabrica de Amigo Secreto";
+          guideDesc.textContent = "Clic en cada caja para confirmar participación y enviar a cinta.";
+          guidePrimaryActionBtn.textContent = "Enviar a Cinta → Maquinita Selectora de Santa";
+          guidePrimaryActionBtn.style.display = "inline-block";
+        } else if (roomNum === 2) {
+          guideTitle.textContent = "Maquinita Selectora de Santa";
+          guideDesc.textContent = "Elige tu moneda dorada, inserta, mueve la palanca y baja la garra (10 s, 2 intentos).";
+          guidePrimaryActionBtn.textContent = "Ir a Arbolito Navideño";
+          guidePrimaryActionBtn.style.display = "inline-block";
+        } else {
+          guideTitle.textContent = "Arbolito Navideño";
+          guideDesc.textContent = "Aparecen solo las cajas de quien ya usó la máquina. Clic para propuestas de regalo.";
+          guidePrimaryActionBtn.textContent = "← Volver a Fabrica de Amigo Secreto";
+          guidePrimaryActionBtn.style.display = "inline-block";
+          rebuildRoom3WishlistBoxes();
+        }
+      }
+
+      document.querySelectorAll(".room-tab").forEach((tab) => {
+        tab.addEventListener("click", () => {
+          const targetRoom = Number(tab.dataset.room);
+          if (targetRoom === 2 && !ensureGraphSolvedBeforeRoom2()) return;
+          switchToRoom(targetRoom);
+        });
+      });
+
+      document.getElementById("resetCamBtn").addEventListener("click", () => {
+        const preset = CAMERA_PRESETS[currentRoom];
+        desiredCamPos.copy(preset.pos);
+        desiredCamTarget.copy(preset.target);
+        cameraTransitioning = true;
+      });
+
+      function ensureGraphSolvedBeforeRoom2() {
+        const confirmed = participants.filter((p) => p.status === "yes");
+        const result = solveSecretSantaGraph(confirmed, exclusions);
+        updateGraphStatusUI(result);
+
+        if (!result.ok) {
+          notifyToast(result.error, "err");
+          return false;
+        }
+
+        const alreadyAssigned =
+          confirmed.length > 0 &&
+          confirmed.every((p) => p.assignedToId && confirmed.some((q) => q.id === p.assignedToId));
+        if (!alreadyAssigned) {
+          confirmed.forEach((p) => {
+            p.assignedToId = result.mapping.get(p.id);
+          });
+          persistState();
+        }
+        return true;
+      }
+
+      function startConveyorTransferToRoom2() {
+        if (conveyorTransferring || conveyorLoadingPhase) return;
+        const pendingToPlay = participants.filter((p) => p.status === "yes" && !p.caught);
+        if (pendingToPlay.length === 0) return;
+        if (!ensureGraphSolvedBeforeRoom2()) return;
+        conveyorTransferring = true;
+        conveyorProgress = 0;
+        conveyorLoadingPhase = false;
+        conveyorLoadProgress = 0;
+        conveyorLoadQueue.length = 0;
+        notifyToast("Trasladando regalos pendientes por la cinta hacia la máquina...");
+      }
+
+      guidePrimaryActionBtn.addEventListener("click", () => {
+        if (currentRoom === 1) startConveyorTransferToRoom2();
+        else if (currentRoom === 2) switchToRoom(3);
+        else switchToRoom(1);
+      });
+
+      // =========================================================================
+      // 12. MODALES Y CONTROLES DE LA MAQUINITA SELECTORA
+      // =========================================================================
+      const confirmParticipationModal = document.getElementById("confirmParticipationModal");
+      const confirmModalTitle = document.getElementById("confirmModalTitle");
+
+      function openParticipationModal(participantId) {
+        const p = participants.find((item) => item.id === participantId);
+        if (!p) return;
+        selectedModalParticipantId = participantId;
+        confirmModalTitle.textContent = p.name;
+        confirmParticipationModal.classList.add("is-open");
+      }
+
+      document.getElementById("closeConfirmModalBtn").addEventListener("click", () => {
+        confirmParticipationModal.classList.remove("is-open");
+      });
+
+      function allParticipationDecided() {
+        return participants.length > 0 && participants.every((p) => p.status === "yes" || p.status === "declined");
+      }
+
+      function maybeAutoStartConveyor() {
+        if (!allParticipationDecided()) return;
+        const confirmed = participants.filter((p) => p.status === "yes");
+        if (confirmed.length < 3) {
+          notifyToast("Se necesitan al menos 3 confirmados para el sorteo.", "warn");
+          return;
+        }
+        const pendingPlayers = confirmed.filter((p) => !p.caught);
+        if (pendingPlayers.length === 0) return;
+        if (currentRoom !== 1) switchToRoom(1);
+        startConveyorTransferToRoom2();
+      }
+
+      document.getElementById("acceptParticipationBtn").addEventListener("click", () => {
+        const p = participants.find((item) => item.id === selectedModalParticipantId);
+        if (p) {
+          p.status = "yes";
+          p.caught = false;
+          rebuildRoom1Boxes();
+          refreshAdminLists();
+        }
+        confirmParticipationModal.classList.remove("is-open");
+        maybeAutoStartConveyor();
+      });
+
+      document.getElementById("declineParticipationBtn").addEventListener("click", () => {
+        const p = participants.find((item) => item.id === selectedModalParticipantId);
+        if (p) {
+          p.status = "declined";
+          p.assignedToId = null;
+          p.caught = false;
+          rebuildRoom1Boxes();
+          refreshAdminLists();
+        }
+        confirmParticipationModal.classList.remove("is-open");
+        maybeAutoStartConveyor();
+      });
+
+      const clawPlayerName = document.getElementById("clawPlayerName");
+      const clawTimerDigits = document.getElementById("clawTimerDigits");
+      const dropClawBtn = document.getElementById("dropClawBtn");
+      const leverTrack = document.getElementById("leverTrack");
+      const leverKnob = document.getElementById("leverKnob");
+      const attemptDots = document.getElementById("attemptDots");
+      const machineLightsEl = document.getElementById("machineLights");
+
+      function updateAttemptDots() {
+        if (!attemptDots) return;
+        attemptDots.querySelectorAll(".attempt-dot").forEach((dot, i) => {
+          dot.classList.toggle("is-used", i < clawState.attemptsUsed);
+        });
+      }
+
+      function setMachineLights(on, mode = "gold") {
+        clawState.lightsOn = on;
+        if (!machineLightsEl) return;
+        machineLightsEl.querySelectorAll(".machine-light").forEach((el, i) => {
+          el.classList.remove("is-on", "is-red");
+          if (on) {
+            if (mode === "red") el.classList.add("is-red");
+            else el.classList.add("is-on");
+            el.style.animationDelay = `${i * 0.08}s`;
+          }
+        });
+      }
+
+      function startClawTurnForPlayer(playerId) {
+        if (clawState.phase !== "idle" && clawState.phase !== "readyToOpen") return;
+        if (clawState.phase === "readyToOpen") return;
+        const player = participants.find((p) => p.id === playerId && p.status === "yes" && !p.caught);
+        if (!player) return;
+
+        clawState.activePlayerId = player.id;
+        clawState.phase = "inserting";
+        clawState.timer = 10.0;
+        clawState.x = 0;
+        clawState.z = 0;
+        clawState.leverZ = 0;
+        clawState.y = 2.35;
+        clawState.clawOpen = 0.55;
+        clawState.targetBoxId = null;
+        clawState.attemptsUsed = 0;
+        clawState.insertingCoin = true;
+        clawState._nudgedNeighbors = false;
+        updateAttemptDots();
+        setMachineLights(false);
+        updateLeverVisual(0, 0);
+
+        if (clawRig.slotCoin) {
+          clawRig.slotCoin.visible = true;
+          clawRig.slotCoin.position.set(-1.6, 1.15, 2.55);
+        }
+
+        clawPlayerName.textContent = player.name;
+        clawTimerDigits.textContent = "10.0s";
+        dropClawBtn.disabled = true;
+        notifyToast(`Moneda de ${player.name} insertada…`, "ok");
+      }
+
+      function beginAimingAfterCoin() {
+        clawState.phase = "aiming";
+        clawState.timer = 10.0;
+        clawState.insertingCoin = false;
+        setMachineLights(true, "gold");
+        dropClawBtn.disabled = false;
+        notifyToast("Máquina activa · 10 s · mueve la palanca y baja la garra", "ok");
+      }
+
+      function triggerClawDrop() {
+        if (clawState.phase !== "aiming") return;
+        clawState.attemptsUsed = Math.min(clawState.maxAttempts, clawState.attemptsUsed + 1);
+        updateAttemptDots();
+        clawState.phase = "dropping";
+        dropClawBtn.disabled = true;
+
+        let closestId = null;
+        let minDist = Infinity;
+        const clawWorldX = ROOM_X[2] + clawState.x;
+        const clawWorldZ = -0.4 + clawState.z;
+
+        clawCabinetBoxes.forEach((entry, boxId) => {
+          const d = Math.hypot(entry.mesh.position.x - clawWorldX, entry.mesh.position.z - clawWorldZ);
+          if (d < minDist) {
+            minDist = d;
+            closestId = boxId;
+          }
+        });
+
+        if (clawState.attemptsUsed < clawState.maxAttempts) {
+          clawState.targetBoxId = null;
+        } else {
+          clawState.targetBoxId = closestId;
+        }
+      }
+
+      function failClawAttempt() {
+        clawState.phase = "aiming";
+        clawState.y = 2.35;
+        clawState.clawOpen = 0.55;
+        clawState.targetBoxId = null;
+        clawState.timer = Math.max(clawState.timer, 4.0);
+        dropClawBtn.disabled = false;
+        setMachineLights(true, "red");
+        setTimeout(() => setMachineLights(true, "gold"), 600);
+        notifyToast(
+          clawState.attemptsUsed >= clawState.maxAttempts
+            ? "Último intento: la garra no fallará."
+            : "Falló el agarre. Te queda 1 intento.",
+          "warn"
+        );
+      }
+
+      dropClawBtn.addEventListener("click", triggerClawDrop);
+
+      let leverDragging = false;
+      function leverPointerToXZ(clientX, clientY) {
+        const rect = leverTrack.getBoundingClientRect();
+        const tx = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
+        const ty = Math.max(0, Math.min(1, (clientY - rect.top) / rect.height));
+        const x = (tx - 0.5) * 3.3;
+        const z = (ty - 0.5) * 2.5;
+        return {
+          x: Math.max(-1.65, Math.min(1.65, x)),
+          z: Math.max(-1.25, Math.min(1.25, z))
+        };
+      }
+
+      function updateLeverVisual(x, z) {
+        if (!leverKnob || !leverTrack) return;
+        const nx = Math.max(-1, Math.min(1, x / 1.65));
+        const nz = Math.max(-1, Math.min(1, z / 1.25));
+        const maxOffsetX = (leverTrack.clientWidth - leverKnob.offsetWidth) * 0.5 - 4;
+        const maxOffsetY = (leverTrack.clientHeight - leverKnob.offsetHeight) * 0.5 - 4;
+        const px = nx * Math.max(10, maxOffsetX);
+        const py = nz * Math.max(10, maxOffsetY);
+        leverKnob.style.transform = `translate3d(${px.toFixed(1)}px, ${py.toFixed(1)}px, 0)`;
+      }
+
+      if (leverTrack) {
+        leverTrack.addEventListener("pointerdown", (e) => {
+          if (clawState.phase !== "aiming") return;
+          leverDragging = true;
+          leverTrack.setPointerCapture(e.pointerId);
+          const p = leverPointerToXZ(e.clientX, e.clientY);
+          clawState.x = p.x;
+          clawState.z = p.z;
+          clawState.leverZ = p.z;
+          updateLeverVisual(p.x, p.z);
+        });
+        leverTrack.addEventListener("pointermove", (e) => {
+          if (!leverDragging || clawState.phase !== "aiming") return;
+          const p = leverPointerToXZ(e.clientX, e.clientY);
+          clawState.x = p.x;
+          clawState.z = p.z;
+          clawState.leverZ = p.z;
+          updateLeverVisual(p.x, p.z);
+        });
+        const endLever = (e) => {
+          if (!leverDragging) return;
+          leverDragging = false;
+          try {
+            leverTrack.releasePointerCapture(e.pointerId);
+          } catch (_) {}
+        };
+        leverTrack.addEventListener("pointerup", endLever);
+        leverTrack.addEventListener("pointercancel", endLever);
+      }
+
+      window.addEventListener("keydown", (e) => {
+        if (currentRoom !== 2 || clawState.phase !== "aiming") return;
+        if (e.key === "ArrowLeft" || e.key === "a" || e.key === "A") clawState.moveKeys.xMinus = true;
+        if (e.key === "ArrowRight" || e.key === "d" || e.key === "D") clawState.moveKeys.xPlus = true;
+        if (e.key === "ArrowUp" || e.key === "w" || e.key === "W") clawState.moveKeys.zMinus = true;
+        if (e.key === "ArrowDown" || e.key === "s" || e.key === "S") clawState.moveKeys.zPlus = true;
+        if (e.code === "Space") {
+          e.preventDefault();
+          triggerClawDrop();
+        }
+      });
+
+      window.addEventListener("keyup", (e) => {
+        if (e.key === "ArrowLeft" || e.key === "a" || e.key === "A") clawState.moveKeys.xMinus = false;
+        if (e.key === "ArrowRight" || e.key === "d" || e.key === "D") clawState.moveKeys.xPlus = false;
+        if (e.key === "ArrowUp" || e.key === "w" || e.key === "W") clawState.moveKeys.zMinus = false;
+        if (e.key === "ArrowDown" || e.key === "s" || e.key === "S") clawState.moveKeys.zPlus = false;
+      });
+
+      const revealSecretModal = document.getElementById("revealSecretModal");
+      const revealGiverTitle = document.getElementById("revealGiverTitle");
+      const revealReceiverName = document.getElementById("revealReceiverName");
+
+      function openSecretRevealModal(giverId) {
+        const giver = participants.find((p) => p.id === giverId);
+        if (!giver) return;
+        const receiver = participants.find((p) => p.id === giver.assignedToId);
+        revealGiverTitle.textContent = giver.name;
+        revealReceiverName.textContent = receiver ? receiver.name : "";
+        revealSecretModal.classList.add("is-open");
+      }
+
+      function finishDispensedReveal() {
+        revealSecretModal.classList.remove("is-open");
+        if (dispensedBoxMesh) {
+          scene.remove(dispensedBoxMesh);
+          dispensedBoxMesh = null;
+        }
+        clawState.phase = "idle";
+        clawState.activePlayerId = null;
+        clawState.dispensedBoxId = null;
+        clawState.attemptsUsed = 0;
+        updateAttemptDots();
+        setMachineLights(false);
+        clawPlayerName.textContent = "";
+        clawTimerDigits.textContent = "10.0s";
+        dropClawBtn.disabled = false;
+        rebuildRoom1Boxes();
+        rebuildRoom3WishlistBoxes();
+        persistState();
+
+        const confirmed = participants.filter((p) => p.status === "yes");
+        const remaining = confirmed.filter((p) => !p.caught);
+        if (remaining.length === 0 && confirmed.length >= 3) {
+          setTimeout(() => switchToRoom(3), 900);
+        }
+      }
+
+      document.getElementById("closeRevealModalBtn").addEventListener("click", finishDispensedReveal);
+      document.getElementById("confirmHideSecretBtn").addEventListener("click", finishDispensedReveal);
+
+      const wishlistModal = document.getElementById("wishlistModal");
+      const wishlistOwnerTitle = document.getElementById("wishlistOwnerTitle");
+      const wishlistItemsList = document.getElementById("wishlistItemsList");
+      const addWishForm = document.getElementById("addWishForm");
+      const wishTextInput = document.getElementById("wishTextInput");
+
+      function openWishlistModal(ownerId) {
+        const owner = participants.find((p) => p.id === ownerId);
+        if (!owner) return;
+        selectedWishlistOwnerId = ownerId;
+        wishlistOwnerTitle.textContent = owner.name;
+        renderWishlistModalItems(owner);
+        wishlistModal.classList.add("is-open");
+      }
+
+      function renderWishlistModalItems(owner) {
+        wishlistItemsList.innerHTML = "";
+        if (!owner.wishes) owner.wishes = [];
+
+        owner.wishes.forEach((wishText, idx) => {
+          const li = document.createElement("li");
+          li.className = "list-row";
+          li.innerHTML = `<span><strong>${idx + 1}.</strong> ${wishText}</span>`;
+
+          const delBtn = document.createElement("button");
+          delBtn.type = "button";
+          delBtn.className = "mini-btn danger";
+          delBtn.textContent = "✕";
+          delBtn.addEventListener("click", () => {
+            owner.wishes.splice(idx, 1);
+            renderWishlistModalItems(owner);
+            rebuildRoom3WishlistBoxes();
+            const rig = room3GiftRigs.get(owner.id);
+            if (rig) rig.opened = true;
+            persistState();
+          });
+
+          li.appendChild(delBtn);
+          wishlistItemsList.appendChild(li);
+        });
+      }
+
+      addWishForm.addEventListener("submit", (e) => {
+        e.preventDefault();
+        const owner = participants.find((p) => p.id === selectedWishlistOwnerId);
+        const text = wishTextInput.value.trim();
+        if (!owner || !text) return;
+        if (!owner.wishes) owner.wishes = [];
+        if (owner.wishes.length >= 5) {
+          notifyToast("Máximo 5 propuestas.", "warn");
+          return;
+        }
+        owner.wishes.push(text);
+        wishTextInput.value = "";
+        renderWishlistModalItems(owner);
+        rebuildRoom3WishlistBoxes();
+        const rig = room3GiftRigs.get(owner.id);
+        if (rig) rig.opened = true;
+        persistState();
+      });
+
+      document.getElementById("closeWishlistModalBtn").addEventListener("click", () => {
+        wishlistModal.classList.remove("is-open");
+      });
+
+      // =========================================================================
+      // 13. RAYCASTING
+      // =========================================================================
+      const raycaster = new THREE.Raycaster();
+      const pointerNDC = new THREE.Vector2();
+      let pointerDownPos = { x: 0, y: 0 };
+      let lastClickTime = 0;
+      let lastClickPid = null;
+
+      function openRoom1BoxAndAsk(pid, forceReopen = false) {
+        const p = participants.find((item) => item.id === pid);
+        if (!p || conveyorTransferring) return;
+        const rig = room1BoxRigs.get(pid);
+        if (rig) {
+          if ((p.status === "yes" || p.status === "declined") && !forceReopen) {
+            return;
+          }
+          rig.opened = true;
+        }
+        if (!conveyorTransferring) {
+          openParticipationModal(pid);
+        }
+      }
+
+      canvasEl.addEventListener("pointerdown", (e) => {
+        pointerDownPos = { x: e.clientX, y: e.clientY };
+      });
+
+      canvasEl.addEventListener("pointerup", (e) => {
+        if (Math.hypot(e.clientX - pointerDownPos.x, e.clientY - pointerDownPos.y) > 8) return;
+
+        const rect = canvasEl.getBoundingClientRect();
+        pointerNDC.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+        pointerNDC.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+        raycaster.setFromCamera(pointerNDC, camera);
+        const now = performance.now();
+
+        if (currentRoom === 1 && !conveyorTransferring) {
+          const hits1 = raycaster.intersectObjects(room1BoxesGroup.children, true);
+          for (const h of hits1) {
+            const pid = h.object?.userData?.room1ParticipantId;
+            if (pid) {
+              const p = participants.find((item) => item.id === pid);
+              if (lastClickPid === pid && now - lastClickTime < 420) {
+                openRoom1BoxAndAsk(pid, true);
+                lastClickPid = null;
+                lastClickTime = 0;
+              } else {
+                lastClickPid = pid;
+                lastClickTime = now;
+                if (p && p.status === "pending") {
+                  openRoom1BoxAndAsk(pid, false);
+                }
+              }
+              return;
+            }
+          }
+        }
+
+        if (currentRoom === 2) {
+          if (dispensedBoxMesh) {
+            const hitsDispensed = raycaster.intersectObjects(dispensedBoxMesh.children, true);
+            for (const h of hitsDispensed) {
+              const giverId = h.object?.userData?.dispensedGiverId;
+              if (giverId) {
+                openSecretRevealModal(giverId);
+                return;
+              }
+            }
+          }
+
+          const hitsTokens = raycaster.intersectObjects(room2TokensGroup.children, true);
+          for (const h of hitsTokens) {
+            const tokenPid = h.object?.userData?.tokenPlayerId;
+            if (tokenPid) {
+              startClawTurnForPlayer(tokenPid);
+              return;
+            }
+          }
+        }
+
+        if (currentRoom === 3) {
+          const hits3 = raycaster.intersectObjects(room3GiftsGroup.children, true);
+          for (const h of hits3) {
+            const ownerId = h.object?.userData?.room3OwnerId;
+            if (ownerId) {
+              const rig = room3GiftRigs.get(ownerId);
+              if (!rig) return;
+              if (lastClickPid === ownerId && now - lastClickTime < 420) {
+                openWishlistModal(ownerId);
+                lastClickPid = null;
+                lastClickTime = 0;
+              } else {
+                lastClickPid = ownerId;
+                lastClickTime = now;
+                if (rig.opened) {
+                  rig.opened = false;
+                } else {
+                  room3GiftRigs.forEach((otherRig, key) => {
+                    if (key !== ownerId) otherRig.opened = false;
+                  });
+                  rig.opened = true;
+                }
+              }
+              return;
+            }
+          }
+        }
+      });
+
+      // =========================================================================
+      // 14. PANEL LATERAL, TEMA, CREDENCIALES Y CAMBIO DE CONTRASEÑA ADMIN
+      // =========================================================================
+      const mainPanel = document.getElementById("mainPanel");
+      function lockAndHideAdminPanel() {
+        adminUnlocked = false;
+        mainPanel.classList.add("is-hidden");
+        if (typeof syncAdminAuthUI === "function") syncAdminAuthUI();
+      }
+
+      document.getElementById("togglePanelBtn").addEventListener("click", (e) => {
+        e.stopPropagation();
+        if (mainPanel.classList.contains("is-hidden")) {
+          mainPanel.classList.remove("is-hidden");
+        } else {
+          lockAndHideAdminPanel();
+        }
+      });
+
+      document.getElementById("hidePanelBtn").addEventListener("click", () => {
+        lockAndHideAdminPanel();
+      });
+
+      document.addEventListener("pointerdown", (e) => {
+        if (mainPanel.classList.contains("is-hidden")) return;
+        if (mainPanel.contains(e.target)) return;
+        const toggleBtn = document.getElementById("togglePanelBtn");
+        if (toggleBtn && toggleBtn.contains(e.target)) return;
+        lockAndHideAdminPanel();
+      });
+
+      let themeMode = "auto";
+      function applyTheme() {
+        const hour = new Date().getHours();
+        const isDark = themeMode === "dark" || (themeMode === "auto" && (hour >= 19 || hour < 6));
+        document.documentElement.setAttribute("data-theme", isDark ? "dark" : "light");
+        scene.fog.color.setHex(isDark ? 0x0d1510 : 0x24362d);
+        document.querySelectorAll(".segment-btn").forEach((b) => {
+          b.classList.toggle("is-active", b.dataset.themeChoice === themeMode);
+        });
+      }
+      document.querySelectorAll(".segment-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          themeMode = btn.dataset.themeChoice;
+          applyTheme();
+          persistState();
+        });
+      });
+      applyTheme();
+
+      const adminSetupForm = document.getElementById("adminSetupForm");
+      const adminLoginForm = document.getElementById("adminLoginForm");
+      const adminBody = document.getElementById("adminBody");
+      const adminBadge = document.getElementById("adminBadge");
+      const changeAdminPassForm = document.getElementById("changeAdminPassForm");
+
+      function syncAdminAuthUI() {
+        if (adminUnlocked && adminCred) {
+          adminBadge.textContent = "Activo";
+          adminBadge.className = "badge badge-yes";
+          adminSetupForm.style.display = "none";
+          adminLoginForm.style.display = "none";
+          adminBody.style.display = "flex";
+          document.getElementById("adminUserLabel").textContent = `Usuario: ${adminCred.user}`;
+        } else if (adminCred) {
+          adminBadge.textContent = "Bloqueado";
+          adminBadge.className = "badge badge-pending";
+          adminSetupForm.style.display = "none";
+          adminLoginForm.style.display = "flex";
+          adminBody.style.display = "none";
+        } else {
+          adminBadge.textContent = "Configurar";
+          adminBadge.className = "badge badge-pending";
+          adminSetupForm.style.display = "flex";
+          adminLoginForm.style.display = "none";
+          adminBody.style.display = "none";
+        }
+      }
+
+      adminSetupForm.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const user = document.getElementById("adminSetupUser").value.trim();
+        const pass = document.getElementById("adminSetupPass").value;
+        if (!user || pass.length < 4) {
+          notifyToast("Contraseña mínima de 4 caracteres.", "warn");
+          return;
+        }
+        const salt = randomSaltHex();
+        const hash = await hashPasswordPBKDF2(pass, salt);
+        adminCred = { user, salt, hash };
+        adminUnlocked = true;
+        document.getElementById("adminSetupUser").value = "";
+        document.getElementById("adminSetupPass").value = "";
+        syncAdminAuthUI();
+        refreshAdminLists();
+        persistState();
+        notifyToast("Credenciales guardadas.");
+      });
+
+      adminLoginForm.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        if (!adminCred) return;
+        const user = document.getElementById("adminLoginUser").value.trim();
+        const pass = document.getElementById("adminLoginPass").value;
+        const hash = await hashPasswordPBKDF2(pass, adminCred.salt);
+        if (user === adminCred.user && hash === adminCred.hash) {
+          adminUnlocked = true;
+          document.getElementById("adminLoginUser").value = "";
+          document.getElementById("adminLoginPass").value = "";
+          syncAdminAuthUI();
+          refreshAdminLists();
+        } else {
+          notifyToast("Credenciales inválidas.", "err");
+        }
+      });
+
+      changeAdminPassForm.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        if (!adminCred) return;
+        const currentInput = document.getElementById("currentAdminPassInput");
+        const newInput = document.getElementById("newAdminPassInput");
+        const confirmInput = document.getElementById("confirmAdminPassInput");
+
+        const currentPass = currentInput.value;
+        const newPass = newInput.value;
+        const confirmPass = confirmInput.value;
+
+        const currentHash = await hashPasswordPBKDF2(currentPass, adminCred.salt);
+        if (currentHash !== adminCred.hash) {
+          notifyToast("La contraseña actual no coincide.", "err");
+          return;
+        }
+
+        if (newPass.length < 4) {
+          notifyToast("La nueva contraseña debe tener al menos 4 caracteres.", "warn");
+          return;
+        }
+
+        if (newPass !== confirmPass) {
+          notifyToast("La confirmación no coincide con la nueva contraseña.", "warn");
+          return;
+        }
+
+        const nextSalt = randomSaltHex();
+        const nextHash = await hashPasswordPBKDF2(newPass, nextSalt);
+        adminCred = {
+          user: adminCred.user,
+          salt: nextSalt,
+          hash: nextHash
+        };
+
+        currentInput.value = "";
+        newInput.value = "";
+        confirmInput.value = "";
+        persistState();
+        notifyToast("Contraseña del administrador actualizada.");
+      });
+
+      document.getElementById("lockAdminBtn").addEventListener("click", () => {
+        adminUnlocked = false;
+        syncAdminAuthUI();
+      });
+
+      const participantsAdminList = document.getElementById("participantsAdminList");
+      const exclusionsAdminList = document.getElementById("exclusionsAdminList");
+      const exclFromSelect = document.getElementById("exclFromSelect");
+      const exclToSelect = document.getElementById("exclToSelect");
+      const graphStatusBadge = document.getElementById("graphStatusBadge");
+      const graphStatsText = document.getElementById("graphStatsText");
+
+      function updateGraphStatusUI(solverResult = null) {
+        const confirmed = participants.filter((p) => p.status === "yes");
+        const check = solverResult || solveSecretSantaGraph(confirmed, exclusions);
+        graphStatsText.textContent = `Confirmados: ${confirmed.length}/${participants.length} · Exclusiones: ${exclusions.length}`;
+        if (check.ok) {
+          graphStatusBadge.textContent = "Válido";
+          graphStatusBadge.className = "badge badge-yes";
+        } else {
+          graphStatusBadge.textContent = "Pendiente";
+          graphStatusBadge.className = "badge badge-no";
+        }
+      }
+
+      function refreshAdminLists() {
+        updateGraphStatusUI();
+
+        exclFromSelect.innerHTML = "";
+        exclToSelect.innerHTML = "";
+        participants.forEach((p) => {
+          exclFromSelect.add(new Option(p.name, p.id));
+          exclToSelect.add(new Option(p.name, p.id));
+        });
+        if (participants.length > 1) {
+          exclToSelect.selectedIndex = 1;
+        }
+
+        participantsAdminList.innerHTML = "";
+        participants.forEach((p) => {
+          const li = document.createElement("li");
+          li.className = "list-row";
+          const stClass = p.status === "yes" ? "badge-yes" : p.status === "declined" ? "badge-no" : "badge-pending";
+          const stText = p.status === "yes" ? "Sí" : p.status === "declined" ? "No" : "Pend.";
+
+          li.innerHTML = `
+            <div style="display:flex;align-items:center;gap:6px;min-width:0;">
+              <strong>${p.name}</strong>
+              <span class="badge ${stClass}">${stText}</span>
+            </div>
+          `;
+
+          const actions = document.createElement("div");
+          actions.style.display = "flex";
+          actions.style.gap = "4px";
+
+          const toggleYesBtn = document.createElement("button");
+          toggleYesBtn.type = "button";
+          toggleYesBtn.className = "mini-btn";
+          toggleYesBtn.textContent = p.status === "yes" ? "Pend." : "✓";
+          toggleYesBtn.addEventListener("click", () => {
+            p.status = p.status === "yes" ? "pending" : "yes";
+            if (p.status !== "yes") {
+              p.caught = false;
+              p.assignedToId = null;
+            }
+            rebuildRoom1Boxes();
+            rebuildRoom3WishlistBoxes();
+            refreshAdminLists();
+          });
+
+          const delBtn = document.createElement("button");
+          delBtn.type = "button";
+          delBtn.className = "mini-btn danger";
+          delBtn.textContent = "✕";
+          delBtn.addEventListener("click", () => {
+            participants = participants.filter((item) => item.id !== p.id);
+            exclusions = exclusions.filter((ex) => ex.fromId !== p.id && ex.toId !== p.id);
+            rebuildRoom1Boxes();
+            rebuildRoom2CabinetAndTokens();
+            rebuildRoom3WishlistBoxes();
+            refreshAdminLists();
+          });
+
+          actions.append(toggleYesBtn, delBtn);
+          li.appendChild(actions);
+          participantsAdminList.appendChild(li);
+        });
+
+        exclusionsAdminList.innerHTML = "";
+        exclusions.forEach((ex) => {
+          const fromP = participants.find((p) => p.id === ex.fromId);
+          const toP = participants.find((p) => p.id === ex.toId);
+          if (!fromP || !toP) return;
+
+          const li = document.createElement("li");
+          li.className = "list-row";
+          li.innerHTML = `<span>${fromP.name} → ${toP.name}</span>`;
+
+          const delBtn = document.createElement("button");
+          delBtn.type = "button";
+          delBtn.className = "mini-btn danger";
+          delBtn.textContent = "✕";
+          delBtn.addEventListener("click", () => {
+            exclusions = exclusions.filter((item) => item.id !== ex.id);
+            refreshAdminLists();
+          });
+          li.appendChild(delBtn);
+          exclusionsAdminList.appendChild(li);
+        });
+        persistState();
+      }
+
+      document.getElementById("addParticipantForm").addEventListener("submit", (e) => {
+        e.preventDefault();
+        const inp = document.getElementById("newParticipantInput");
+        const name = inp.value.trim();
+        if (!name) return;
+        participants.push({
+          id: `p-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
+          name,
+          status: "pending",
+          assignedToId: null,
+          caught: false,
+          wishes: []
+        });
+        inp.value = "";
+        rebuildRoom1Boxes();
+        refreshAdminLists();
+      });
+
+      document.getElementById("addExclusionForm").addEventListener("submit", (e) => {
+        e.preventDefault();
+        const fromId = exclFromSelect.value;
+        const toId = exclToSelect.value;
+        const mutual = document.getElementById("exclMutualCheck").checked;
+        if (!fromId || !toId || fromId === toId) {
+          notifyToast("Selecciona dos nombres distintos.", "warn");
+          return;
+        }
+        const addRule = (a, b) => {
+          if (!exclusions.some((ex) => ex.fromId === a && ex.toId === b)) {
+            exclusions.push({ id: `ex-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`, fromId: a, toId: b });
+          }
+        };
+        addRule(fromId, toId);
+        if (mutual) addRule(toId, fromId);
+        refreshAdminLists();
+      });
+
+      document.getElementById("confirmAllAdminBtn").addEventListener("click", () => {
+        participants.forEach((p) => {
+          if (p.status === "pending") p.status = "yes";
+        });
+        rebuildRoom1Boxes();
+        refreshAdminLists();
+        maybeAutoStartConveyor();
+      });
+
+      document.getElementById("runConveyorAdminBtn").addEventListener("click", () => {
+        lockAndHideAdminPanel();
+        if (currentRoom !== 1) switchToRoom(1);
+        startConveyorTransferToRoom2();
+      });
+
+      document.getElementById("resetFactoryAdminBtn").addEventListener("click", () => {
+        participants.forEach((p) => {
+          p.status = "pending";
+          p.assignedToId = null;
+          p.caught = false;
+        });
+        conveyorTransferring = false;
+        conveyorProgress = 0;
+        conveyorLoadingPhase = false;
+        conveyorLoadProgress = 0;
+        conveyorLoadQueue.length = 0;
+        clawState.phase = "idle";
+        clawState.activePlayerId = null;
+        clawState.attemptsUsed = 0;
+        setMachineLights(false);
+        if (dispensedBoxMesh) {
+          scene.remove(dispensedBoxMesh);
+          dispensedBoxMesh = null;
+        }
+        rebuildRoom1Boxes();
+        rebuildRoom2CabinetAndTokens();
+        rebuildRoom3WishlistBoxes();
+        refreshAdminLists();
+        persistState();
+        switchToRoom(1);
+      });
+
+      document.getElementById("wipeAllDataBtn").addEventListener("click", () => {
+        const ok = window.confirm(
+          "¿Borrar TODO?\n\nSe eliminarán participantes, exclusiones, propuestas, asignaciones y el estado del sorteo.\nEsta acción no se puede deshacer."
+        );
+        if (!ok) return;
+        participants = [];
+        exclusions = [];
+        conveyorTransferring = false;
+        conveyorProgress = 0;
+        conveyorLoadingPhase = false;
+        conveyorLoadProgress = 0;
+        conveyorLoadQueue.length = 0;
+        clawState.phase = "idle";
+        clawState.activePlayerId = null;
+        clawState.attemptsUsed = 0;
+        ribbonText = "";
+        const ribbonInput = document.getElementById("ribbonInput");
+        if (ribbonInput) ribbonInput.value = "";
+        updateRibbonTexture();
+        setMachineLights(false);
+        if (dispensedBoxMesh) {
+          scene.remove(dispensedBoxMesh);
+          dispensedBoxMesh = null;
+        }
+        rebuildRoom1Boxes();
+        rebuildRoom2CabinetAndTokens();
+        rebuildRoom3WishlistBoxes();
+        refreshAdminLists();
+        persistState();
+        switchToRoom(1);
+        notifyToast("Toda la información fue borrada.", "warn");
+      });
+
+      document.getElementById("ribbonInput").addEventListener("input", (e) => {
+        ribbonText = e.target.value;
+        updateRibbonTexture();
+        persistState();
+      });
+
+      document.getElementById("bulbSpeedRange").addEventListener("input", (e) => {
+        bulbSpeed = parseFloat(e.target.value);
+        document.getElementById("bulbSpeedLabel").textContent = `${bulbSpeed.toFixed(1)}x`;
+        persistState();
+      });
+
+      // =========================================================================
+      // 15. INICIALIZACIÓN Y BUCLE 3D
+      // =========================================================================
+      loadPersistedState();
+
+      lockAndHideAdminPanel();
+
+      try {
+        const ribbonInput = document.getElementById("ribbonInput");
+        if (ribbonInput && typeof ribbonText === "string") ribbonInput.value = ribbonText;
+        const bulbRange = document.getElementById("bulbSpeedRange");
+        const bulbLabel = document.getElementById("bulbSpeedLabel");
+        if (bulbRange && typeof bulbSpeed === "number") {
+          bulbRange.value = String(bulbSpeed);
+          if (bulbLabel) bulbLabel.textContent = `${bulbSpeed.toFixed(1)}x`;
+        }
+        if (typeof applyTheme === "function") applyTheme();
+        if (typeof updateRibbonTexture === "function") updateRibbonTexture();
+      } catch (_) {}
+
+      buildFactoryStructure();
+      buildClawMachine();
+      buildRoom3ChristmasTree();
+      rebuildRoom1Boxes();
+      rebuildRoom2CabinetAndTokens();
+      rebuildRoom3WishlistBoxes();
+      syncAdminAuthUI();
+      refreshAdminLists();
+
+      (function autoResumePendingConveyorOnEntry() {
+        if (!allParticipationDecided()) return;
+        const confirmed = participants.filter((p) => p.status === "yes");
+        if (confirmed.length < 3) return;
+        const pendingToPlay = confirmed.filter((p) => !p.caught);
+        if (pendingToPlay.length > 0) {
+          switchToRoom(1);
+          setTimeout(() => {
+            startConveyorTransferToRoom2();
+          }, 350);
+        } else {
+          switchToRoom(3);
+        }
+      })();
+
+      const clock = new THREE.Clock();
+
+      function animate() {
+        requestAnimationFrame(animate);
+        const dt = Math.min(clock.getDelta(), 0.05);
+        const elapsed = clock.getElapsedTime();
+
+        if (cameraTransitioning) {
+          camera.position.lerp(desiredCamPos, 0.08);
+          controls.target.lerp(desiredCamTarget, 0.08);
+          if (
+            camera.position.distanceTo(desiredCamPos) < 0.04 &&
+            controls.target.distanceTo(desiredCamTarget) < 0.04
+          ) {
+            cameraTransitioning = false;
+          }
+        }
+
+        if (conveyorTransferring) {
+          conveyorProgress += dt * 0.38;
+          beltRollers.forEach((r) => {
+            if (r && r.isBeltSurface && r.tex) {
+              r.tex.offset.x -= dt * 0.7;
+            }
+          });
+
+          room1BoxRigs.forEach((rig, pid) => {
+            const p = participants.find((item) => item.id === pid);
+            if (p && p.status === "yes" && !p.caught) {
+              const t = Math.min(1, conveyorProgress);
+              rig.root.position.x = THREE.MathUtils.lerp(rig.baseX, ROOM_X[2] - 2.6, t);
+              rig.root.position.y = THREE.MathUtils.lerp(rig.baseY, 0.95, t);
+              rig.root.position.z = THREE.MathUtils.lerp(rig.baseZ, -1.2, t);
+            }
+          });
+
+          if (conveyorProgress >= 1.0) {
+            conveyorTransferring = false;
+            conveyorProgress = 0;
+            rebuildRoom2CabinetAndTokens();
+            room1BoxRigs.forEach((rig, pid) => {
+              const p = participants.find((item) => item.id === pid);
+              if (p && p.status === "yes" && !p.caught) {
+                rig.root.visible = false;
+              }
+            });
+            switchToRoom(2);
+            notifyToast("Regalos cargados en la Maquinita Selectora de Santa.");
+          }
+        } else {
+          room1BoxRigs.forEach((rig) => {
+            const goal = rig.opened ? 1 : 0;
+            rig.openAnim = (rig.openAnim ?? 0) + (goal - (rig.openAnim ?? 0)) * Math.min(1, dt * 9);
+            const p = rig.openAnim;
+            rig.lidPivot.rotation.x = -p * 1.28;
+            if (p > 0.08) {
+              rig.springGroup.visible = true;
+              rig.springGroup.scale.set(1, Math.max(0.05, p), 1);
+            } else {
+              rig.springGroup.visible = false;
+            }
+          });
+        }
+
+        if (clawState.phase === "inserting") {
+          if (clawRig.slotCoin && clawRig.slotCoin.visible) {
+            clawRig.slotCoin.position.z -= dt * 1.4;
+            if (clawRig.slotCoin.position.z <= 2.1) {
+              clawRig.slotCoin.visible = false;
+              beginAimingAfterCoin();
+            }
+          } else {
+            beginAimingAfterCoin();
+          }
+        } else if (clawState.phase === "aiming") {
+          clawState.timer = Math.max(0, clawState.timer - dt);
+          clawTimerDigits.textContent = `${clawState.timer.toFixed(1)}s`;
+
+          const moveSpeed = 2.4;
+          if (clawState.moveKeys.xMinus) clawState.x -= moveSpeed * dt;
+          if (clawState.moveKeys.xPlus) clawState.x += moveSpeed * dt;
+          if (clawState.moveKeys.zMinus) clawState.z -= moveSpeed * dt;
+          if (clawState.moveKeys.zPlus) clawState.z += moveSpeed * dt;
+
+          clawState.x = Math.max(-1.65, Math.min(1.65, clawState.x));
+          clawState.z = Math.max(-1.25, Math.min(1.25, clawState.z));
+          updateLeverVisual(clawState.x, clawState.z);
+
+          if (machineLightsEl && Math.floor(elapsed * 6) % 2 === 0) {
+            machineLightsEl.querySelectorAll(".machine-light").forEach((el, i) => {
+              if ((Math.floor(elapsed * 8) + i) % 3 === 0) el.classList.add("is-on");
+              else if (!clawState.lightsOn) el.classList.remove("is-on");
+            });
+          }
+
+          if (clawState.timer <= 0) {
+            triggerClawDrop();
+          }
+        } else if (clawState.phase === "dropping") {
+          clawState.y -= dt * 2.2;
+          if (clawState.y <= 0.65) {
+            clawState.y = 0.65;
+            clawState.phase = "grabbing";
+          }
+        } else if (clawState.phase === "grabbing") {
+          clawState.clawOpen += (0.14 - clawState.clawOpen) * Math.min(1, dt * 10);
+          if (clawState.clawOpen <= 0.18) {
+            if (!clawState.targetBoxId) {
+              clawState.phase = "risingEmpty";
+            } else {
+              clawState.phase = "rising";
+            }
+          }
+        } else if (clawState.phase === "risingEmpty") {
+          clawState.y += dt * 2.4;
+          clawState.clawOpen += (0.55 - clawState.clawOpen) * Math.min(1, dt * 8);
+          if (clawState.y >= 2.35) {
+            clawState.y = 2.35;
+            if (clawState.attemptsUsed >= clawState.maxAttempts) {
+              let closestId = null;
+              let minDist = Infinity;
+              clawCabinetBoxes.forEach((entry, boxId) => {
+                const d = Math.hypot(entry.mesh.position.x - (ROOM_X[2] + clawState.x), entry.mesh.position.z - (-0.4 + clawState.z));
+                if (d < minDist) {
+                  minDist = d;
+                  closestId = boxId;
+                }
+              });
+              if (!closestId && clawCabinetBoxes.size > 0) {
+                closestId = clawCabinetBoxes.keys().next().value;
+              }
+              clawState.targetBoxId = closestId;
+              clawState.phase = "dropping";
+              clawState.clawOpen = 0.55;
+            } else {
+              failClawAttempt();
+            }
+          }
+        } else if (clawState.phase === "rising") {
+          clawState.y += dt * 2.0;
+          const targetEntry = clawState.targetBoxId ? clawCabinetBoxes.get(clawState.targetBoxId) : null;
+          if (targetEntry) {
+            targetEntry.mesh.position.set(
+              ROOM_X[2] + clawState.x,
+              1.7 + clawState.y - 0.55,
+              -0.4 + clawState.z
+            );
+            if (!clawState._nudgedNeighbors) {
+              clawState._nudgedNeighbors = true;
+              clawCabinetBoxes.forEach((entry, boxId) => {
+                if (boxId === clawState.targetBoxId) return;
+                const dx = entry.mesh.position.x - targetEntry.mesh.position.x;
+                const dz = entry.mesh.position.z - targetEntry.mesh.position.z;
+                const dist = Math.hypot(dx, dz);
+                if (dist < 1.15 && dist > 0.01) {
+                  entry.mesh.position.x += (dx / dist) * 0.08;
+                  entry.mesh.position.z += (dz / dist) * 0.08;
+                }
+              });
+            }
+          }
+          if (clawState.y >= 2.35) {
+            clawState.y = 2.35;
+            clawState.phase = "movingToChute";
+            clawState._nudgedNeighbors = false;
+          }
+        } else if (clawState.phase === "movingToChute") {
+          clawState.x += (1.55 - clawState.x) * Math.min(1, dt * 4.5);
+          clawState.z += (1.35 - clawState.z) * Math.min(1, dt * 4.5);
+
+          const targetEntry = clawState.targetBoxId ? clawCabinetBoxes.get(clawState.targetBoxId) : null;
+          if (targetEntry) {
+            targetEntry.mesh.position.set(
+              ROOM_X[2] + clawState.x,
+              1.7 + clawState.y - 0.55,
+              -0.4 + clawState.z
+            );
+          }
+
+          if (Math.hypot(1.55 - clawState.x, 1.35 - clawState.z) < 0.08) {
+            clawState.phase = "releasing";
+          }
+        } else if (clawState.phase === "releasing") {
+          clawState.clawOpen = 0.6;
+          const activePlayer = participants.find((p) => p.id === clawState.activePlayerId);
+          if (activePlayer) {
+            activePlayer.caught = true;
+            clawState.dispensedBoxId = activePlayer.id;
+            persistState();
+            rebuildRoom1Boxes();
+            rebuildRoom2CabinetAndTokens();
+            spawnDispensedGiftBox(activePlayer);
+            rebuildRoom3WishlistBoxes();
+          }
+          clawState.phase = "readyToOpen";
+          clawState.x = 0;
+          clawState.z = 0;
+          setMachineLights(false);
+        }
+
+        if (clawRig.gantryX && clawRig.carriageZ && clawRig.cable && clawRig.head) {
+          clawRig.gantryX.position.x = clawState.x;
+          clawRig.carriageZ.position.z = clawState.z;
+          const dropLen = Math.max(0.25, 2.75 - clawState.y);
+          clawRig.cable.scale.set(1, dropLen, 1);
+          clawRig.cable.position.y = -dropLen * 0.5;
+          clawRig.head.position.y = -dropLen;
+          clawRig.fingers.forEach((f) => {
+            f.rotation.z = clawState.clawOpen;
+          });
+        }
+
+        if (dispensedBoxMesh) {
+          dispensedBoxMesh.rotation.y = Math.sin(elapsed * 2.5) * 0.25;
+        }
+
+        if (topStarMesh) {
+          topStarMesh.rotation.y = elapsed * 0.9;
+        }
+        spiralBulbs.forEach((b) => {
+          b.mat.emissiveIntensity = 0.8 + 0.85 * (0.5 + 0.5 * Math.sin(elapsed * bulbSpeed * 3.0 + b.phase));
+        });
+        if (ribbonText.trim().length > 0) {
+          ribbonTexture.offset.x += dt * 0.025;
+        } else {
+          ribbonTexture.offset.x = 0;
+        }
+
+        room3GiftRigs.forEach((rig) => {
+          const goal = rig.opened ? 1.0 : 0.0;
+          rig.springAmount += (goal - rig.springAmount) * Math.min(1, dt * 8.5);
+          const p = rig.springAmount;
+          rig.lid.rotation.x = -p * 1.32;
+          rig.lid.position.y = 1.12 + p * 0.22;
+          rig.lid.position.z = -p * 0.36;
+          if (p > 0.03) {
+            rig.springGroup.visible = true;
+            rig.springGroup.scale.set(1, Math.max(0.05, p), 1);
+          } else {
+            rig.springGroup.visible = false;
+          }
+        });
+
+        spMat.uniforms.uTime.value = elapsed;
+        const posAttr = spGeo.getAttribute("position");
+        for (let i = 0; i < SPARKLE_COUNT; i++) {
+          const baseIdx = i * 3;
+          posAttr.setX(i, posAttr.getX(i) + Math.sin(elapsed * 0.7 + spDrift[i]) * dt * 0.12);
+          posAttr.setY(i, posAttr.getY(i) + Math.cos(elapsed * 0.6 + spDrift[i]) * dt * 0.08);
+          if (posAttr.getY(i) > 8.2) posAttr.setY(i, 1.0);
+          if (posAttr.getY(i) < 0.6) posAttr.setY(i, 7.8);
+          void baseIdx;
+        }
+        posAttr.needsUpdate = true;
+
+        controls.update();
+        renderer.render(scene, camera);
+        outlineEffect.render(scene, camera);
+      }
+
+      window.addEventListener("resize", () => {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+        spMat.uniforms.uPointMultiplier.value = window.innerHeight / (2.0 * Math.tan((42.0 * Math.PI) / 360.0));
+      });
+
+      animate();
+    </script>
+  </body>
+</html>
