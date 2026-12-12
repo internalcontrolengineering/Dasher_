@@ -1111,6 +1111,7 @@
       import * as THREE from "https://esm.sh/three@0.151.3";
       import { OrbitControls } from "https://esm.sh/three@0.151.3/addons/controls/OrbitControls.js";
       import { OutlineEffect } from "https://esm.sh/three@0.151.3/addons/effects/OutlineEffect.js";
+      import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 
       // =========================================================================
       // 1. ESTADO SIN INFORMACIÓN POR DEFECTO
@@ -1157,9 +1158,21 @@
       let selectedWishlistOwnerId = null;
 
       // =========================================================================
-      // PERSISTENCIA (localStorage)
+      // PERSISTENCIA (localStorage + SUPABASE REALTIME)
       // =========================================================================
       const STORAGE_KEY = "amigoSecretoFactory_v1";
+      const SUPABASE_URL = "https://mbtuxpttyausjksjevhs.supabase.co";
+      const SUPABASE_ANON_KEY =
+        "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im1idHV4cHR0eWF1c2prc2pldmhzIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTcwMzI5MjMsImV4cCI6MjExMjYwODkyM30.vxZxYqIsOP8jlNd2HpQKrEa4_9HrJTiVe9o90vOWVKg";
+      const SUPABASE_STATE_ROW_ID = "default";
+
+      const supabaseClient = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+        realtime: { params: { eventsPerSecond: 20 } }
+      });
+
+      const clientInstanceId = `client-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+      let isApplyingRemoteState = false;
+      let syncDebounceTimer = null;
 
       function normalizeParticipant(raw) {
         if (!raw || typeof raw !== "object") return null;
@@ -1173,26 +1186,102 @@
         };
       }
 
+      function buildStatePayload() {
+        const cleanParticipants = participants.map((p) => ({
+          id: p.id,
+          name: p.name,
+          status: p.status,
+          assignedToId: p.assignedToId || null,
+          caught: Boolean(p.caught),
+          wishes: Array.isArray(p.wishes) ? p.wishes.slice(0, 5) : []
+        }));
+        return {
+          _origin: clientInstanceId,
+          _ts: Date.now(),
+          participants: cleanParticipants,
+          exclusions,
+          adminCred,
+          ribbonText: typeof ribbonText !== "undefined" ? ribbonText : "",
+          bulbSpeed: typeof bulbSpeed !== "undefined" ? bulbSpeed : 1.4,
+          themeMode: typeof themeMode !== "undefined" ? themeMode : "auto",
+          currentRoom: typeof currentRoom !== "undefined" ? currentRoom : 1
+        };
+      }
+
+      async function pushStateToSupabase(payload) {
+        try {
+          await supabaseClient.from("dasher_state").upsert(
+            {
+              id: SUPABASE_STATE_ROW_ID,
+              state: payload,
+              updated_at: new Date().toISOString()
+            },
+            { onConflict: "id" }
+          );
+        } catch (_) {}
+      }
+
       function persistState() {
         try {
-          const cleanParticipants = participants.map((p) => ({
-            id: p.id,
-            name: p.name,
-            status: p.status,
-            assignedToId: p.assignedToId || null,
-            caught: Boolean(p.caught),
-            wishes: Array.isArray(p.wishes) ? p.wishes.slice(0, 5) : []
-          }));
-          const payload = {
-            participants: cleanParticipants,
-            exclusions,
-            adminCred,
-            ribbonText: typeof ribbonText !== "undefined" ? ribbonText : "",
-            bulbSpeed: typeof bulbSpeed !== "undefined" ? bulbSpeed : 1.4,
-            themeMode: typeof themeMode !== "undefined" ? themeMode : "auto"
-          };
+          const payload = buildStatePayload();
           localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+          if (!isApplyingRemoteState) {
+            if (syncDebounceTimer) clearTimeout(syncDebounceTimer);
+            syncDebounceTimer = setTimeout(() => {
+              pushStateToSupabase(payload);
+            }, 60);
+          }
         } catch (_) {}
+      }
+
+      function applyStateData(data) {
+        if (!data || typeof data !== "object") return false;
+        isApplyingRemoteState = true;
+        try {
+          if (Array.isArray(data.participants)) {
+            participants = data.participants.map(normalizeParticipant).filter((p) => p && p.name);
+          } else if (data.participants === undefined && data._ts) {
+            participants = [];
+          }
+          if (Array.isArray(data.exclusions)) {
+            exclusions = data.exclusions;
+          } else if (data.exclusions === undefined && data._ts) {
+            exclusions = [];
+          }
+          if (data.adminCred && data.adminCred.user && data.adminCred.salt && data.adminCred.hash) {
+            adminCred = data.adminCred;
+          }
+          if (typeof data.ribbonText === "string") ribbonText = data.ribbonText;
+          if (typeof data.bulbSpeed === "number") bulbSpeed = data.bulbSpeed;
+          if (typeof data.themeMode === "string") themeMode = data.themeMode;
+          if (typeof data.currentRoom === "number" && [1, 2, 3].includes(data.currentRoom)) {
+            currentRoom = data.currentRoom;
+          }
+
+          try {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+          } catch (_) {}
+
+          const ribbonInput = document.getElementById("ribbonInput");
+          if (ribbonInput && ribbonInput.value !== ribbonText) {
+            ribbonInput.value = ribbonText;
+          }
+          const bulbRange = document.getElementById("bulbSpeedRange");
+          const bulbLabel = document.getElementById("bulbSpeedLabel");
+          if (bulbRange) bulbRange.value = String(bulbSpeed);
+          if (bulbLabel) bulbLabel.textContent = `${Number(bulbSpeed).toFixed(1)}x`;
+
+          if (typeof applyTheme === "function") applyTheme();
+          if (typeof updateRibbonTexture === "function") updateRibbonTexture();
+          if (typeof rebuildRoom1Boxes === "function") rebuildRoom1Boxes();
+          if (typeof rebuildRoom2CabinetAndTokens === "function") rebuildRoom2CabinetAndTokens();
+          if (typeof rebuildRoom3WishlistBoxes === "function") rebuildRoom3WishlistBoxes();
+          if (typeof syncAdminAuthUI === "function") syncAdminAuthUI();
+          if (typeof refreshAdminLists === "function") refreshAdminLists();
+          return true;
+        } finally {
+          isApplyingRemoteState = false;
+        }
       }
 
       function loadPersistedState() {
@@ -1200,17 +1289,49 @@
           const raw = localStorage.getItem(STORAGE_KEY);
           if (!raw) return;
           const data = JSON.parse(raw);
-          if (Array.isArray(data.participants)) {
-            participants = data.participants.map(normalizeParticipant).filter((p) => p && p.name);
-          }
-          if (Array.isArray(data.exclusions)) exclusions = data.exclusions;
-          if (data.adminCred && data.adminCred.user && data.adminCred.salt && data.adminCred.hash) {
-            adminCred = data.adminCred;
-          }
-          if (typeof data.ribbonText === "string") ribbonText = data.ribbonText;
-          if (typeof data.bulbSpeed === "number") bulbSpeed = data.bulbSpeed;
-          if (typeof data.themeMode === "string") themeMode = data.themeMode;
+          applyStateData(data);
         } catch (_) {}
+      }
+
+      async function initSupabaseRealtimeSync() {
+        try {
+          const { data, error } = await supabaseClient
+            .from("dasher_state")
+            .select("state")
+            .eq("id", SUPABASE_STATE_ROW_ID)
+            .maybeSingle();
+
+          if (!error && data && data.state && Object.keys(data.state).length > 0) {
+            applyStateData(data.state);
+            if (typeof switchToRoom === "function" && [1, 2, 3].includes(currentRoom)) {
+              switchToRoom(currentRoom);
+            }
+          } else {
+            await pushStateToSupabase(buildStatePayload());
+          }
+        } catch (_) {}
+
+        supabaseClient
+          .channel("dasher-state-realtime")
+          .on(
+            "postgres_changes",
+            {
+              event: "*",
+              schema: "public",
+              table: "dasher_state",
+              filter: `id=eq.${SUPABASE_STATE_ROW_ID}`
+            },
+            (payload) => {
+              const nextState = payload?.new?.state;
+              if (!nextState || nextState._origin === clientInstanceId) return;
+              const prevRoom = currentRoom;
+              applyStateData(nextState);
+              if (currentRoom !== prevRoom && typeof switchToRoom === "function") {
+                switchToRoom(currentRoom);
+              }
+            }
+          )
+          .subscribe();
       }
 
       // =========================================================================
@@ -2647,6 +2768,7 @@
           guidePrimaryActionBtn.style.display = "inline-block";
           rebuildRoom3WishlistBoxes();
         }
+        persistState();
       }
 
       document.querySelectorAll(".room-tab").forEach((tab) => {
@@ -3609,6 +3731,8 @@
           switchToRoom(3);
         }
       })();
+
+      initSupabaseRealtimeSync();
 
       const clock = new THREE.Clock();
 
