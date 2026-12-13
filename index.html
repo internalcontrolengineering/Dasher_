@@ -873,8 +873,8 @@
         </button>
 
         <nav class="glass-surface room-switcher" aria-label="Cuartos">
-          <button type="button" class="room-tab is-active" data-room="1">Fabrica de Amigo Secreto</button>
-          <button type="button" class="room-tab" data-room="2">Maquinita Selectora de Santa</button>
+          <button type="button" class="room-tab is-active" data-room="1">Amigo Secreto</button>
+          <button type="button" class="room-tab" data-room="2">Maquinita Selectora</button>
           <button type="button" class="room-tab" data-room="3">Arbolito Navideño</button>
         </nav>
       </div>
@@ -890,11 +890,11 @@
     <!-- Banner Guía Inferior -->
     <div id="roomGuideBanner" class="glass-surface room-guide-banner">
       <div style="min-width: 0;">
-        <div id="guideTitle" class="guide-title">Fabrica de Amigo Secreto</div>
+        <div id="guideTitle" class="guide-title">Amigo Secreto</div>
         <div id="guideDesc" class="guide-desc"></div>
       </div>
       <button type="button" id="guidePrimaryActionBtn" class="btn-primary" style="white-space: nowrap;">
-        Enviar a Cinta → Maquinita Selectora de Santa
+        Enviar a Cinta → Maquinita Selectora
       </button>
     </div>
 
@@ -953,7 +953,7 @@
     <div id="confirmParticipationModal" class="modal-backdrop" role="dialog" aria-modal="true">
       <div class="glass-surface modal-card">
         <div class="control-row">
-          <span class="badge badge-pending">Fabrica de Amigo Secreto</span>
+          <span class="badge badge-pending">Amigo Secreto</span>
           <button type="button" id="closeConfirmModalBtn" class="icon-btn">✕</button>
         </div>
         <h2 id="confirmModalTitle" class="panel-title"></h2>
@@ -971,7 +971,7 @@
     <div id="revealSecretModal" class="modal-backdrop" role="dialog" aria-modal="true">
       <div class="glass-surface modal-card">
         <div class="control-row">
-          <span class="badge badge-yes">Maquinita Selectora de Santa</span>
+          <span class="badge badge-yes">Maquinita Selectora</span>
           <button type="button" id="closeRevealModalBtn" class="icon-btn">✕</button>
         </div>
         <h2 id="revealGiverTitle" class="panel-title"></h2>
@@ -1876,8 +1876,8 @@
 
       function buildFactoryStructure() {
         const roomsMeta = [
-          { x: ROOM_X[1], w: 14.5, d: 11.5, title: "Fabrica de Amigo Secreto", wallMat: mats.wallCrimsonVelvet },
-          { x: ROOM_X[2], w: 14.5, d: 11.5, title: "Maquinita Selectora de Santa", wallMat: mats.wallForestPanel },
+          { x: ROOM_X[1], w: 14.5, d: 11.5, title: "Amigo Secreto", wallMat: mats.wallCrimsonVelvet },
+          { x: ROOM_X[2], w: 14.5, d: 11.5, title: "Maquinita Selectora", wallMat: mats.wallForestPanel },
           { x: ROOM_X[3], w: 15.8, d: 12.8, title: "Arbolito Navideño", wallMat: mats.wallForestPanel }
         ];
 
@@ -2191,7 +2191,7 @@
         roof.castShadow = true;
         machineGroup.add(roof);
 
-        const roofBannerTex = createNameTagTexture("SORTEO", "MAQUINITA SELECTORA DE SANTA", "#9e192b");
+        const roofBannerTex = createNameTagTexture("SORTEO", "MAQUINITA SELECTORA", "#9e192b");
         const roofBanner = new THREE.Mesh(
           new THREE.PlaneGeometry(4.6, 0.52),
           new THREE.MeshBasicMaterial({ map: roofBannerTex })
@@ -2826,19 +2826,19 @@
         clawHud.classList.toggle("is-visible", roomNum === 2);
 
         if (roomNum === 1) {
-          guideTitle.textContent = "Fabrica de Amigo Secreto";
+          guideTitle.textContent = "Amigo Secreto";
           guideDesc.textContent = "Clic en cada caja para confirmar participación y enviar a cinta.";
-          guidePrimaryActionBtn.textContent = "Enviar a Cinta → Maquinita Selectora de Santa";
+          guidePrimaryActionBtn.textContent = "Enviar a Cinta → Maquinita Selectora";
           guidePrimaryActionBtn.style.display = "inline-block";
         } else if (roomNum === 2) {
-          guideTitle.textContent = "Maquinita Selectora de Santa";
+          guideTitle.textContent = "Maquinita Selectora";
           guideDesc.textContent = "Elige tu moneda dorada, inserta, mueve la palanca y baja la garra (10 s, 2 intentos).";
           guidePrimaryActionBtn.textContent = "Ir a Arbolito Navideño";
           guidePrimaryActionBtn.style.display = "inline-block";
         } else {
           guideTitle.textContent = "Arbolito Navideño";
           guideDesc.textContent = "Aparecen solo las cajas de quien ya usó la máquina. Clic para propuestas de regalo.";
-          guidePrimaryActionBtn.textContent = "← Volver a Fabrica de Amigo Secreto";
+          guidePrimaryActionBtn.textContent = "← Volver a Amigo Secreto";
           guidePrimaryActionBtn.style.display = "inline-block";
           rebuildRoom3WishlistBoxes();
         }
@@ -3855,7 +3855,7 @@
               }
             });
             switchToRoom(2);
-            notifyToast("Regalos cargados en la Maquinita Selectora de Santa.");
+            notifyToast("Regalos cargados en la Maquinita Selectora.");
           }
         } else {
           room1BoxRigs.forEach((rig) => {
