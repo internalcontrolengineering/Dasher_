@@ -761,8 +761,71 @@
         }
         .claw-hud {
           right: 10px;
-          bottom: 126px;
-          width: calc(100vw - 20px);
+          bottom: 12px;
+          width: min(232px, calc(100vw - 20px));
+          padding: 8px 10px;
+          gap: 6px;
+          border-radius: 16px;
+        }
+        .claw-hud .timer-box {
+          padding: 5px 8px;
+          border-radius: 9px;
+        }
+        .claw-hud .timer-digits {
+          font-size: 15px;
+        }
+        .claw-hud .machine-lights {
+          gap: 4px;
+          margin-top: 0;
+        }
+        .claw-hud .machine-light {
+          width: 8px;
+          height: 8px;
+        }
+        .claw-hud .attempts-row {
+          font-size: 10px;
+        }
+        .claw-hud .claw-controls-row {
+          grid-template-columns: 1fr 0.85fr;
+          gap: 6px;
+          align-items: center;
+        }
+        .claw-hud .lever-panel {
+          padding: 5px 6px 6px;
+          gap: 4px;
+          border-radius: 12px;
+        }
+        .claw-hud .lever-label {
+          font-size: 9px;
+        }
+        .claw-hud .lever-track {
+          width: 72px;
+          height: 72px;
+          border-radius: 10px;
+        }
+        .claw-hud .lever-puck {
+          width: 24px;
+          height: 24px;
+          margin-left: -12px;
+          margin-top: -12px;
+        }
+        .claw-hud .lever-puck::before {
+          width: 9px;
+          height: 9px;
+          margin-left: -4.5px;
+          margin-top: -4.5px;
+        }
+        .claw-hud .claw-drop-btn {
+          padding: 10px 6px;
+          font-size: 11px;
+          border-radius: 12px;
+        }
+        .claw-hud .claw-controls-row > div:last-child {
+          gap: 4px !important;
+        }
+        .claw-hud .claw-controls-row > div:last-child .muted {
+          font-size: 9px !important;
+          line-height: 1.2 !important;
         }
       }
     </style>
@@ -2738,9 +2801,20 @@
       const guidePrimaryActionBtn = document.getElementById("guidePrimaryActionBtn");
       const clawHud = document.getElementById("clawHud");
 
+      function getResponsiveRoomPreset(roomNum) {
+        const preset = CAMERA_PRESETS[roomNum];
+        if (roomNum === 2 && window.innerWidth <= 720) {
+          return {
+            pos: new THREE.Vector3(0, 7.6, 17.8),
+            target: new THREE.Vector3(0, 1.9, 1.2)
+          };
+        }
+        return preset;
+      }
+
       function switchToRoom(roomNum) {
         currentRoom = roomNum;
-        const preset = CAMERA_PRESETS[roomNum];
+        const preset = getResponsiveRoomPreset(roomNum);
         desiredCamPos.copy(preset.pos);
         desiredCamTarget.copy(preset.target);
         cameraTransitioning = true;
@@ -2780,7 +2854,7 @@
       });
 
       document.getElementById("resetCamBtn").addEventListener("click", () => {
-        const preset = CAMERA_PRESETS[currentRoom];
+        const preset = getResponsiveRoomPreset(currentRoom);
         desiredCamPos.copy(preset.pos);
         desiredCamTarget.copy(preset.target);
         cameraTransitioning = true;
