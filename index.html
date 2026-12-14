@@ -1221,9 +1221,8 @@
       let selectedWishlistOwnerId = null;
 
       // =========================================================================
-      // PERSISTENCIA (localStorage + SUPABASE REALTIME)
+      // PERSISTENCIA (SOLO SUPABASE REALTIME — sin localStorage)
       // =========================================================================
-      const STORAGE_KEY = "amigoSecretoFactory_v1";
       const SUPABASE_URL = "https://mbtuxpttyausjksjevhs.supabase.co";
       const SUPABASE_ANON_KEY =
         "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im1idHV4cHR0eWF1c2prc2pldmhzIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTcwMzI5MjMsImV4cCI6MjExMjYwODkyM30.vxZxYqIsOP8jlNd2HpQKrEa4_9HrJTiVe9o90vOWVKg";
@@ -1235,7 +1234,10 @@
 
       const clientInstanceId = `client-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
       let isApplyingRemoteState = false;
+      let stateHydrated = false;
+      let lastKnownRemoteTs = 0;
       let syncDebounceTimer = null;
+      let pendingPersistForce = false;
 
       function normalizeParticipant(raw) {
         if (!raw || typeof raw !== "object") return null;
@@ -1247,6 +1249,23 @@
           caught: Boolean(raw.caught),
           wishes: Array.isArray(raw.wishes) ? raw.wishes.map((w) => String(w)) : []
         };
+      }
+
+      function remoteStateHasMeaningfulData(data) {
+        if (!data || typeof data !== "object") return false;
+        if (Array.isArray(data.participants) && data.participants.length > 0) return true;
+        if (Array.isArray(data.exclusions) && data.exclusions.length > 0) return true;
+        if (data.adminCred && data.adminCred.user && data.adminCred.salt && data.adminCred.hash) return true;
+        if (typeof data.ribbonText === "string" && data.ribbonText.trim()) return true;
+        return false;
+      }
+
+      function localStateHasMeaningfulData() {
+        if (participants.length > 0) return true;
+        if (exclusions.length > 0) return true;
+        if (adminCred && adminCred.user && adminCred.salt && adminCred.hash) return true;
+        if (typeof ribbonText === "string" && ribbonText.trim()) return true;
+        return false;
       }
 
       function buildStatePayload() {
@@ -1262,8 +1281,8 @@
           _origin: clientInstanceId,
           _ts: Date.now(),
           participants: cleanParticipants,
-          exclusions,
-          adminCred,
+          exclusions: Array.isArray(exclusions) ? exclusions : [],
+          adminCred: adminCred || null,
           ribbonText: typeof ribbonText !== "undefined" ? ribbonText : "",
           bulbSpeed: typeof bulbSpeed !== "undefined" ? bulbSpeed : 1.4,
           themeMode: typeof themeMode !== "undefined" ? themeMode : "auto",
@@ -1273,7 +1292,7 @@
 
       async function pushStateToSupabase(payload) {
         try {
-          await supabaseClient.from("dasher_state").upsert(
+          const { error } = await supabaseClient.from("dasher_state").upsert(
             {
               id: SUPABASE_STATE_ROW_ID,
               state: payload,
@@ -1281,38 +1300,108 @@
             },
             { onConflict: "id" }
           );
-        } catch (_) {}
+          if (error) {
+            console.warn("[Dasher] Error al guardar en Supabase:", error.message || error);
+            if (typeof notifyToast === "function") {
+              notifyToast("No se pudo guardar en la nube. Revisa la conexión.", "err");
+            }
+            return false;
+          }
+          if (payload && typeof payload._ts === "number") {
+            lastKnownRemoteTs = Math.max(lastKnownRemoteTs, payload._ts);
+          }
+          return true;
+        } catch (err) {
+          console.warn("[Dasher] Excepción al guardar en Supabase:", err);
+          if (typeof notifyToast === "function") {
+            notifyToast("No se pudo guardar en la nube. Revisa la conexión.", "err");
+          }
+          return false;
+        }
       }
 
-      function persistState() {
-        try {
-          const payload = buildStatePayload();
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
-          if (!isApplyingRemoteState) {
-            if (syncDebounceTimer) clearTimeout(syncDebounceTimer);
-            syncDebounceTimer = setTimeout(() => {
-              pushStateToSupabase(payload);
-            }, 60);
+      /**
+       * Guarda el estado actual en Supabase.
+       * - No escribe hasta que el estado remoto se haya hidratado (evita pisar datos con []).
+       * - force=true solo para acciones explícitas (p. ej. borrar todo) tras hidratar.
+       */
+      function persistState(force = false) {
+        if (isApplyingRemoteState) return;
+        if (!stateHydrated && !force) return;
+
+        pendingPersistForce = pendingPersistForce || force;
+
+        if (syncDebounceTimer) clearTimeout(syncDebounceTimer);
+        syncDebounceTimer = setTimeout(async () => {
+          const doForce = pendingPersistForce;
+          pendingPersistForce = false;
+
+          // Seguridad: no publicar un estado vacío sobre uno remoto que ya tiene datos
+          if (!doForce && !localStateHasMeaningfulData() && lastKnownRemoteTs > 0) {
+            return;
           }
-        } catch (_) {}
+
+          const payload = buildStatePayload();
+
+          // Si conocemos un remoto más nuevo, re-leer antes de pisar (anti carrera multi-dispositivo)
+          if (!doForce && lastKnownRemoteTs > 0) {
+            try {
+              const { data } = await supabaseClient
+                .from("dasher_state")
+                .select("state")
+                .eq("id", SUPABASE_STATE_ROW_ID)
+                .maybeSingle();
+              const remote = data && data.state;
+              const remoteTs = remote && typeof remote._ts === "number" ? remote._ts : 0;
+              if (remoteTs > lastKnownRemoteTs) {
+                lastKnownRemoteTs = remoteTs;
+              }
+              // Si el remoto es más nuevo que este payload y trae datos, no lo pisamos con algo más viejo
+              if (remote && remoteTs > payload._ts && remoteStateHasMeaningfulData(remote)) {
+                applyStateData(remote);
+                return;
+              }
+              // Evitar que un cliente sin datos borre un remoto con datos
+              if (
+                !localStateHasMeaningfulData() &&
+                remoteStateHasMeaningfulData(remote)
+              ) {
+                applyStateData(remote);
+                return;
+              }
+            } catch (_) {
+              // Si falla la lectura, igual intentamos el upsert del estado local actual
+            }
+          }
+
+          await pushStateToSupabase(payload);
+        }, 120);
       }
 
       function applyStateData(data) {
         if (!data || typeof data !== "object") return false;
+
+        const incomingTs = typeof data._ts === "number" ? data._ts : 0;
+        // Ignorar estados remotos estrictamente más viejos que el último aplicado
+        if (incomingTs > 0 && incomingTs < lastKnownRemoteTs && stateHydrated) {
+          return false;
+        }
+        if (incomingTs > lastKnownRemoteTs) {
+          lastKnownRemoteTs = incomingTs;
+        }
+
         isApplyingRemoteState = true;
         try {
           if (Array.isArray(data.participants)) {
             participants = data.participants.map(normalizeParticipant).filter((p) => p && p.name);
-          } else if (data.participants === undefined && data._ts) {
-            participants = [];
           }
           if (Array.isArray(data.exclusions)) {
             exclusions = data.exclusions;
-          } else if (data.exclusions === undefined && data._ts) {
-            exclusions = [];
           }
           if (data.adminCred && data.adminCred.user && data.adminCred.salt && data.adminCred.hash) {
             adminCred = data.adminCred;
+          } else if (data.adminCred === null) {
+            adminCred = null;
           }
           if (typeof data.ribbonText === "string") ribbonText = data.ribbonText;
           if (typeof data.bulbSpeed === "number") bulbSpeed = data.bulbSpeed;
@@ -1320,10 +1409,6 @@
           if (typeof data.currentRoom === "number" && [1, 2, 3].includes(data.currentRoom)) {
             currentRoom = data.currentRoom;
           }
-
-          try {
-            localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
-          } catch (_) {}
 
           const ribbonInput = document.getElementById("ribbonInput");
           if (ribbonInput && ribbonInput.value !== ribbonText) {
@@ -1347,15 +1432,6 @@
         }
       }
 
-      function loadPersistedState() {
-        try {
-          const raw = localStorage.getItem(STORAGE_KEY);
-          if (!raw) return;
-          const data = JSON.parse(raw);
-          applyStateData(data);
-        } catch (_) {}
-      }
-
       async function initSupabaseRealtimeSync() {
         try {
           const { data, error } = await supabaseClient
@@ -1364,13 +1440,40 @@
             .eq("id", SUPABASE_STATE_ROW_ID)
             .maybeSingle();
 
-          if (!error && data && data.state && Object.keys(data.state).length > 0) {
-            applyStateData(data.state);
+          if (error) {
+            console.warn("[Dasher] Error al cargar estado remoto:", error.message || error);
+          }
+
+          if (!error && data && data.state && typeof data.state === "object") {
+            const remote = data.state;
+            if (typeof remote._ts === "number") {
+              lastKnownRemoteTs = remote._ts;
+            }
+            applyStateData(remote);
             if (typeof switchToRoom === "function" && [1, 2, 3].includes(currentRoom)) {
               switchToRoom(currentRoom);
             }
-          } else {
-            await pushStateToSupabase(buildStatePayload());
+          }
+          // Si no hay fila remota, no empujamos un estado vacío aquí:
+          // el primer cambio real del usuario creará la fila con datos útiles.
+        } catch (err) {
+          console.warn("[Dasher] Excepción al hidratar desde Supabase:", err);
+        } finally {
+          stateHydrated = true;
+        }
+
+        // Reanudar cinta / cuarto correcto ahora que ya hay datos
+        try {
+          if (typeof allParticipationDecided === "function" && allParticipationDecided()) {
+            const confirmed = participants.filter((p) => p.status === "yes");
+            if (confirmed.length >= 3) {
+              const pendingToPlay = confirmed.filter((p) => !p.caught);
+              if (pendingToPlay.length > 0) {
+                if (typeof switchToRoom === "function") switchToRoom(1);
+              } else if (typeof switchToRoom === "function") {
+                switchToRoom(3);
+              }
+            }
           }
         } catch (_) {}
 
@@ -1386,7 +1489,16 @@
             },
             (payload) => {
               const nextState = payload?.new?.state;
-              if (!nextState || nextState._origin === clientInstanceId) return;
+              if (!nextState || typeof nextState !== "object") return;
+              if (nextState._origin === clientInstanceId) {
+                if (typeof nextState._ts === "number") {
+                  lastKnownRemoteTs = Math.max(lastKnownRemoteTs, nextState._ts);
+                }
+                return;
+              }
+              const incomingTs = typeof nextState._ts === "number" ? nextState._ts : 0;
+              if (incomingTs > 0 && incomingTs < lastKnownRemoteTs) return;
+
               const prevRoom = currentRoom;
               applyStateData(nextState);
               if (currentRoom !== prevRoom && typeof switchToRoom === "function") {
@@ -3745,7 +3857,7 @@
         rebuildRoom2CabinetAndTokens();
         rebuildRoom3WishlistBoxes();
         refreshAdminLists();
-        persistState();
+        persistState(true);
         switchToRoom(1);
         notifyToast("Toda la información fue borrada.", "warn");
       });
@@ -3765,8 +3877,6 @@
       // =========================================================================
       // 15. INICIALIZACIÓN Y BUCLE 3D
       // =========================================================================
-      loadPersistedState();
-
       lockAndHideAdminPanel();
 
       try {
@@ -3791,21 +3901,7 @@
       syncAdminAuthUI();
       refreshAdminLists();
 
-      (function autoResumePendingConveyorOnEntry() {
-        if (!allParticipationDecided()) return;
-        const confirmed = participants.filter((p) => p.status === "yes");
-        if (confirmed.length < 3) return;
-        const pendingToPlay = confirmed.filter((p) => !p.caught);
-        if (pendingToPlay.length > 0) {
-          switchToRoom(1);
-          setTimeout(() => {
-            startConveyorTransferToRoom2();
-          }, 350);
-        } else {
-          switchToRoom(3);
-        }
-      })();
-
+      // Hidratar SOLO desde Supabase (sin localStorage). El auto-resume va tras hidratar.
       initSupabaseRealtimeSync();
 
       const clock = new THREE.Clock();
