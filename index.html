@@ -2960,7 +2960,13 @@
       document.querySelectorAll(".room-tab").forEach((tab) => {
         tab.addEventListener("click", () => {
           const targetRoom = Number(tab.dataset.room);
-          if (targetRoom === 2 && !ensureGraphSolvedBeforeRoom2()) return;
+          if (targetRoom === 2) {
+            if (!allParticipationDecided()) {
+              notifyToast("Todos deben aceptar o rechazar antes de usar la Maquinita Selectora.", "warn");
+              return;
+            }
+            if (!ensureGraphSolvedBeforeRoom2()) return;
+          }
           switchToRoom(targetRoom);
         });
       });
@@ -2996,6 +3002,10 @@
 
       function startConveyorTransferToRoom2() {
         if (conveyorTransferring || conveyorLoadingPhase) return;
+        if (!allParticipationDecided()) {
+          notifyToast("Todos deben aceptar o rechazar antes de enviar a la Maquinita Selectora.", "warn");
+          return;
+        }
         const pendingToPlay = participants.filter((p) => p.status === "yes" && !p.caught);
         if (pendingToPlay.length === 0) return;
         if (!ensureGraphSolvedBeforeRoom2()) return;
@@ -3104,6 +3114,10 @@
       function startClawTurnForPlayer(playerId) {
         if (clawState.phase !== "idle" && clawState.phase !== "readyToOpen") return;
         if (clawState.phase === "readyToOpen") return;
+        if (!allParticipationDecided()) {
+          notifyToast("Todos deben aceptar o rechazar antes de jugar la máquina.", "warn");
+          return;
+        }
         const player = participants.find((p) => p.id === playerId && p.status === "yes" && !p.caught);
         if (!player) return;
 
